@@ -641,5 +641,5 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   RESUMEN DE LA FUENTE
     return null;
   }
 
-  return { proyecto, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
+  return { proyecto, guardarProyecto: guardar, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
 })();

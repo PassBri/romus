@@ -566,6 +566,13 @@
       return;
     }
 
+    // Comité de asesores en pantalla: lo que dices es tu respuesta al comité (sin «Ok Romus»).
+    if (window.Comite && Comite.activo() && origen !== "boton") {
+      agregarMensaje("usuario", texto);
+      try { await Comite.recibir(texto); } catch (e) { mostrarError(e); }
+      return;
+    }
+
     // Si al pulsar el micrófono igual dijo «Ok Romus, …», se quita el saludo.
     if (origen === "voz-directa" || origen === "texto") {
       const w = quitarPalabraActivacion(texto);
@@ -1122,7 +1129,7 @@
             $("transcripcion").textContent = t === "…" ? "Te oigo…" : "Entendiendo…"; $("transcripcion").classList.add("viva");
             return;
           }
-          const dirigido = !esperandoPalabra() || RE_ACTIVACION.test(t) || (window.Jurado && Jurado.activo());
+          const dirigido = !esperandoPalabra() || RE_ACTIVACION.test(t) || (window.Jurado && Jurado.activo()) || (window.Comite && Comite.activo());
           if (!dirigido) return; // no se muestra lo que no va dirigido a Romus
           $("transcripcion").textContent = t; $("transcripcion").classList.add("viva");
           estado.nivelSintetico = 0.75;

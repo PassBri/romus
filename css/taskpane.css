@@ -409,6 +409,23 @@ textarea::placeholder { color: var(--tenue); }
 .jurado-reloj.largo { color: var(--oro); }
 .jurado-estrellas { font-size: 22px; letter-spacing: 2px; color: var(--oro); }
 .jurado-mini { color: var(--oro); font-size: 12px; text-align: right; grid-column: span 2; }
+/* Comité de asesores */
+.comite-miembros { display: flex; flex-wrap: wrap; gap: 6px; }
+.comite-chip { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.c-acento { --c: var(--acento); } .c-cian { --c: var(--cian); } .c-oro { --c: var(--oro); } .c-magenta { --c: var(--magenta); }
+.comite-chip { color: var(--c, var(--texto-2)); }
+.comite-chip.lider { background: color-mix(in srgb, var(--c) 12%, transparent); }
+.comite-hilo { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 2px; }
+.comite-turno { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--c, var(--linea-2)); background: color-mix(in srgb, var(--c, var(--texto)) 6%, var(--superficie)); }
+.comite-turno b { font-size: 11px; letter-spacing: .03em; color: var(--c, var(--texto)); }
+.comite-turno.usuario { align-self: flex-end; max-width: 85%; border-left: 0; background: var(--acento-suave); }
+.comite-turno.pensando { color: var(--tenue); font-style: italic; border-left-style: dashed; }
+.comite-pregunta { font-weight: 600; }
+.comite-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.comite-pie .trust { margin-top: 0; }
+.comite-entrada { display: flex; gap: 6px; }
+.comite-entrada input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--linea-2); background: var(--superficie); color: var(--texto); }
+.comite-entrada .boton { padding: 5px 10px; font-size: 12px; }
 /* Verificador de referencias */
 .verif-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
 .verif-resumen div { display: flex; flex-direction: column; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 8px; }

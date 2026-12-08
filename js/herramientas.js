@@ -43,6 +43,7 @@ window.Herramientas = (function () {
     tutorial: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c3 2 7 2 10 0v-5M21 8v6"/>',
     lecturas: '<path d="M4 5h5v14H4zM10 5h4v14h-4z"/><path d="M16 6l3-1 2 13-3 1z"/>',
     director: '<rect x="3" y="4" width="13" height="10" rx="1"/><path d="M6 8h7M6 11h4"/><circle cx="19" cy="9" r="2"/><path d="M15.5 20c.3-2.5 1.6-4 3.5-4s3.2 1.5 3.5 4"/>',
+    comite: '<circle cx="12" cy="7" r="2.5"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7.5 20c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5M1.5 19c0-2.3 1.5-4 3.5-4 .9 0 1.7.3 2.3.9M22.5 19c0-2.3-1.5-4-3.5-4-.9 0-1.7.3-2.3.9"/>',
     asesor: '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/>',
     proyecto: '<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',
     crear: '<path d="M14 4c3 0 6 3 6 6l-7 7-6-6z"/><path d="M7 11l-3 1 2 2M13 17l-1 3-2-2M9 15l-4 4"/><circle cx="15" cy="9" r="1.3"/>',
@@ -84,6 +85,7 @@ window.Herramientas = (function () {
   // [grupo, id, nombre, descripción, ícono, acción]
   const LISTA = [
     ["planear", "ruta", "Etapas de mi tesis", "La ruta según tu nivel y enfoque", "etapas", () => Asesor.rutaTesis()],
+    ["planear", "comite", "Comité de asesores", "Asesor, experto, jurado y par revisan y debaten contigo", "comite", run(() => Comite.iniciar())],
     ["planear", "idear", "Idear", "De la idea al problema, la pregunta y los objetivos", "bombillo", pref("Ayúdame a idear un proyecto sobre ", "Escribe o dime tu idea en una frase.")],
     ["planear", "estructura", "Estructura", "Los apartados de tu trabajo según el nivel", "estructura", cmd("inserta la estructura")],
     ["planear", "coherencia", "Coherencia", "¿Problema, pregunta, objetivos y método encajan?", "coherencia", cmd("revisa la coherencia")],
