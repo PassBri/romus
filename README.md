@@ -373,6 +373,13 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 
 ## Novedades
 
+### Próxima versión · Comité de asesores
+- **Comité de asesores**: di «Ok Romus, reúne al comité» o «pregúntale al comité si mi pregunta es investigable». Un Asesor Kuetz, un Experto temático, un Jurado y un Par tesista revisan tu documento y debaten contigo por voz. Un director decide quién habla en cada ronda, nadie repite lo que ya dijo otro, y la ronda termina con una pregunta para ti (con opciones cuando se puede elegir).
+- **Cambia con tu nivel**: en pregrado lidera el asesor y todo se explica con palabras sencillas; en doctorado lidera el jurado y pregunta de forma socrática; en posdoctorado el jurado lee como par evaluador de una convocatoria. Respeta el modo Tutor o Coautor.
+- **Usa Word y las herramientas de Romus**: cada observación cita un fragmento literal de tu documento (Romus comprueba que exista), puede quedar como comentario en el margen y puede abrir la herramienta que necesitas (Frases sin cita, Buscar literatura, Coherencia…).
+- **Acta**: al cerrar, el relator levanta el acta con acuerdos y tareas; queda en la bitácora de «Mi proyecto» y la siguiente sesión de asesoría revisa si las cumpliste.
+- Idea inspirada en el motor multiagente de [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) (THU-MAIC, licencia MIT), reescrito para Romus.
+
 ### v3.9.3 · Formato APA con las herramientas de Word
 - **Estilos de Word en APA 7**: Romus ajusta Normal y Título 1 a 5 (fuente, interlineado doble, sangría, niveles de título y control de líneas viudas), así lo que escribas después ya sale en APA y la tabla de contenido y el panel de navegación se arman solos.
 - **Estilos propios**: «Referencia APA» (sangría francesa), «Cita en bloque APA», «Tabla número APA», «Tabla título APA» y «Nota de tabla APA», visibles en la galería de estilos de Word.

@@ -1127,6 +1127,7 @@ Reglas:
     const opciones = [
       ["🚀", "Crear mi proyecto completo desde cero ★ Pro", "Te entrevisto y construimos juntos el proyecto con el método Kuetz, con fuentes reales.", () => { if (window.Asesor) Asesor.nuevoProyecto(); }],
       ["🗓️", "Mi proyecto: avance y cronograma", "En qué etapa vas, qué sigue y fechas de entrega.", () => { if (window.Asesor) Asesor.miProyecto(); }],
+      ["👥", "Reunir a mi comité de asesores", "Un asesor, un experto, un jurado y un par tesista revisan tu trabajo y debaten contigo, según tu nivel.", () => { if (window.Comite) ejecutar(() => Comite.iniciar()); }],
       ["🧑‍🏫", "Sesión de asesoría", "Reviso tu avance como lo haría tu asesor: prioridades, preguntas y tareas.", () => { if (window.Asesor) ejecutar(() => Asesor.sesion()); }],
       ["🌱", "No sé nada de investigación", "Te enseño desde cero, paso a paso.", () => iniciarTutorial()],
       ["💡", "Tengo una idea, pero no sé cómo plantearla", "La convierto en pregunta, problema y objetivos.", () => { if (ui.prefijar) ui.prefijar("Ayúdame a idear un proyecto sobre "); ui.hablar("Escribe o dime tu idea en una frase."); }],
@@ -1176,7 +1177,7 @@ Reglas:
   /** Devuelve una función si el comando es del modo investigación; si no, null. n = texto normalizado; original = texto con tildes. */
   function comando(n, original, signal) {
     original = original || n;
-    const extra = ["Archivos", "Jurado", "Asesor", "APA", "Formato", "Datos", "Instrumentos", "Biblio", "Escritura", "Revision"].reduce((f, m) => f || (window[m] && window[m].comando ? window[m].comando(n, original) : null), null);
+    const extra = ["Archivos", "Comite", "Jurado", "Asesor", "APA", "Formato", "Datos", "Instrumentos", "Biblio", "Escritura", "Revision"].reduce((f, m) => f || (window[m] && window[m].comando ? window[m].comando(n, original) : null), null);
     if (extra) return extra;
     const tarea = (fn) => async () => {
       ui.ocupar(true, "Investigación…");
