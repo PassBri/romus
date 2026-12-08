@@ -627,6 +627,34 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   RESUMEN DE LA FUENTE
     return coms.length;
   }
 
+  /* ---------- «Tu tesis hoy»: avance de un vistazo en la pestaña Investigar (sin IA) ---------- */
+  let pintando = false;
+  async function pintarResumen(cont) {
+    if (!cont || pintando) return;
+    pintando = true;
+    try {
+      let a = null; try { a = await avance(); } catch (e) { /* sin documento */ }
+      cont.innerHTML = "";
+      if (!a || a.totalPal < 30) { cont.classList.add("oculto"); return; }
+      const r = ruta();
+      const k = Math.max(0, r.findIndex(x => x.id === a.actual.id));
+      const x = r[k] || a.actual;
+      const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+      const cab = el("div", "hoy-cab");
+      cab.append(el("span", "", `Etapa ${k + 1} de ${r.length} · `), el("b", "", x.nombre), el("span", "hoy-porc", `${a.porc} %`));
+      const barra = el("div", "hoy-barra"); barra.setAttribute("role", "img"); barra.setAttribute("aria-label", `Avance ${a.porc} %, etapa ${k + 1} de ${r.length}`);
+      a.filas.forEach((f, i) => { const s = el("button", "hoy-tramo" + (f.hecha ? " hecha" : i === k ? " actual" : "")); s.title = (r[i] || f).nombre; s.onclick = () => H().ejecutar(() => etapa(f.id)); barra.appendChild(s); });
+      const sig = el("p", "hoy-sig", x.consejo);
+      const acc = el("div", "hoy-acciones");
+      const bE = el("button", "enlace-sutil", "Qué sigue"); bE.onclick = () => H().ejecutar(() => etapa(x.id));
+      acc.appendChild(bE);
+      if (window.Comite) { const bC = el("button", "enlace-sutil", "Reunir al comité"); bC.onclick = () => H().ejecutar(() => Comite.iniciar()); acc.appendChild(bC); }
+      const bS = el("button", "enlace-sutil", "Sesión de asesoría"); bS.onclick = () => H().ejecutar(sesion); acc.appendChild(bS);
+      cont.append(cab, barra, sig, acc);
+      cont.classList.remove("oculto");
+    } finally { pintando = false; }
+  }
+
   /* ---------- Comandos de voz ---------- */
   function comando(n, original) {
     const tarea = (fn) => async () => { H().ui.ocupar(true, "Asesor…"); try { await fn(); } catch (e) { H().ui.mostrarError(e); } finally { H().ui.ocupar(false); } };
@@ -641,5 +669,5 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   RESUMEN DE LA FUENTE
     return null;
   }
 
-  return { proyecto, guardarProyecto: guardar, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
+  return { proyecto, guardarProyecto: guardar, pintarResumen, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
 })();

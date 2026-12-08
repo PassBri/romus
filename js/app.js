@@ -50,6 +50,7 @@
     const main = $("principal");
     if (main && antes !== nombre && !(opciones && opciones.sinScroll)) main.scrollTop = nombre === "inicio" ? main.scrollHeight : 0;
     if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
+    if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
   }
   function marcarPestana(nombre) { const b = document.querySelector(`.pestana[data-ir="${nombre}"]`); if (b && pestanaActual() !== nombre) b.classList.add("novedad"); }
   window.RomusUI = { irPestana, pestanaActual, marcarPestana };

@@ -88,7 +88,7 @@
             <button id="btnClaveGemini" class="boton secundario">Abrir aistudio.google.com ↗</button></li>
           <li><span>Pégala aquí:</span>
             <button id="btnPegarCopiada" class="chip-pegar oculto" type="button"></button>
-            <div class="bv-fila"><input id="inpClaveRapida" type="password" placeholder="AIza… o AQ.… (o una clave de Claude, OpenAI, Groq…)" autocomplete="off" spellcheck="false"><button id="btnConectarRapido" class="boton primario">Conectar</button></div>
+            <div class="bv-fila"><input id="inpClaveRapida" type="password" placeholder="AIza… o AQ.…" title="Clave de Gemini (AIza… o AQ.…) o de Claude, OpenAI, Groq…" autocomplete="off" spellcheck="false"><button id="btnConectarRapido" class="boton primario">Conectar</button></div>
             <small id="bvNota"></small>
             <button id="btnVerGuia" class="enlace-sutil" type="button">Ver cómo se hace (animación)</button>
             <div id="guiaGemini"></div></li>
@@ -161,6 +161,7 @@
       <section class="seccion investigacion" aria-label="Investigación" data-pestana="investigar">
         <div id="invResultado" class="inv-resultado oculto" aria-live="polite"></div>
         <div class="seccion-cab">Tu investigación<span class="seccion-der">método Kuetz</span></div>
+        <div id="invHoy" class="tesis-hoy oculto" aria-live="polite"></div>
         <button id="btnAsesor" class="asesor-boton" data-asesor="1">
           <svg viewBox="0 0 24 24"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg>
           <span><b>Asesor de investigación</b><small>¿No sabes por dónde empezar? Toca aquí o di «Ok Romus, asesor».</small></span>
@@ -190,12 +191,14 @@
         </div>
         <div class="rapidas">
           <button class="chip" data-prefijo="Ayúdame a idear un proyecto sobre " title="Di: «ayúdame a idear un proyecto sobre…»"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span>Idear</span></button>
+          <button class="chip" data-cmd="reúne al comité" title="Di: «reúne al comité»: asesor, experto, jurado y par revisan tu trabajo y debaten contigo"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="2.5"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7.5 20c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5M1.5 19c0-2.3 1.5-4 3.5-4 .9 0 1.7.3 2.3.9M22.5 19c0-2.3-1.5-4-3.5-4-.9 0-1.7.3-2.3.9"/></svg><span>Comité</span></button>
+          <button class="chip" data-prefijo="Busca literatura sobre " title="Di: «busca literatura sobre…»: fuentes reales de OpenAlex, también en español"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h4"/></svg><span>Literatura</span></button>
           <button class="chip" data-cmd="revisa la coherencia" title="Di: «revisa la coherencia»"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6.5 10.5l4-3M13.5 7.5l4 3M17.5 13.5l-4 3M10.5 16.5l-4-3"/></svg><span>Coherencia</span></button>
           <button class="chip" data-cmd="asesor apa" title="Asesor y revisor de normas APA 7: citas, referencias, formato. Di: «asesor APA»"><svg viewBox="0 0 24 24"><path d="M4 20L9.5 5h1L16 20M6.2 14.5h7.6"/><path d="M17 5h3.5l-2.5 5"/></svg><span>APA 7</span></button>
           <button class="chip" data-cmd="simulacro de sustentación" title="Di: «simulacro de sustentación»: Romus hace de jurado y evalúa tus respuestas orales"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 11h3M18 11h3M4.5 7.5l2 1M19.5 7.5l-2 1"/></svg><span>Sustentación</span></button>
         </div>
         <details class="inv-mas" id="detHerramientas">
-          <summary>Todas las herramientas (32)</summary>
+          <summary id="sumHerramientas">Todas las herramientas</summary>
           <div id="invHerramientas" class="inv-herramientas"></div>
         </details>
       </section>

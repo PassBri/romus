@@ -149,6 +149,7 @@ window.Herramientas = (function () {
   function pintar(cont) {
     if (!cont) return;
     cont.innerHTML = "";
+    const sum = document.getElementById("sumHerramientas"); if (sum) sum.textContent = `Todas las herramientas (${TODAS.length})`;
     Object.keys(GRUPOS).forEach(g => {
       const xs = TODAS.filter(t => t.grupo === g); if (!xs.length) return;
       const grupo = document.createElement("div"); grupo.className = "etapa-grupo";
