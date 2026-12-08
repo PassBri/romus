@@ -766,3 +766,27 @@ main > .lector, main > .progreso { position: sticky; top: 0; z-index: 3; box-sha
 .tarjeta-oido.lista { border-color: var(--ok); }
 .tarjeta-oido.destello { animation: oidoDestello 1.2s ease; }
 @keyframes oidoDestello { 0%,100% { box-shadow: none; } 30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento, #185abd) 35%, transparent); } }
+
+/* Documentos largos: qué leyó Romus */
+.inv-cobertura { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--superficie-2); border-left: 3px solid var(--oro); font-size: 12.5px; line-height: 1.45; }
+.inv-cobertura summary { cursor: pointer; }
+.inv-cobertura p { margin: 6px 0 0; color: var(--texto-2, inherit); }
+.guia-sencillo small { color: var(--texto-2); margin-top: 2px; }
+
+/* Esfera compacta fuera de Inicio: en Investigar y Documento el espacio es para el trabajo */
+body:not([data-pestana="inicio"]) .nucleo { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "orbe estado ctrl"; padding: 4px 12px 4px 8px; column-gap: 10px; }
+body:not([data-pestana="inicio"]) .nucleo .escena { width: 44px; height: 44px; }
+body:not([data-pestana="inicio"]) .nucleo .nucleo-estado { align-self: center; font-size: 13.5px; }
+body:not([data-pestana="inicio"]) .nucleo .nucleo-info,
+body:not([data-pestana="inicio"]) .nucleo .transcripcion,
+body:not([data-pestana="inicio"]) .nucleo .nucleo-controles .interruptor span:last-child { display: none; }
+body:not([data-pestana="inicio"]) .nucleo .nucleo-controles { grid-area: ctrl; align-self: center; margin: 0; flex-wrap: nowrap; gap: 8px; }
+body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0 10px; }
+
+/* Asesor: un paso recomendado primero */
+.asesor-hoy { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; padding: 10px; border-radius: 10px; background: var(--acento-suave); }
+.asesor-hoy .inv-sub { margin: 0; }
+.asesor-hoy .inv-nota { margin: 0; color: var(--texto); }
+.asesor-op.recomendada { border-color: var(--acento); box-shadow: inset 3px 0 0 var(--acento); }
+.asesor-mas { margin-top: 6px; }
+.asesor-mas > .asesor-op { margin-top: 6px; }
