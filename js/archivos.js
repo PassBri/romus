@@ -265,7 +265,7 @@ window.Archivos = (function () {
     c.appendChild(zona);
     if (docs.length) {
       const acc = el("div", "arch-herr");
-      [["💬", "Preguntar", () => preguntar()], ["🔎", "Buscar", () => buscar()], ["🧾", "Extraer", () => extraer()], ["🏷️", "Códigos", () => codigosVista()], ["⇄", "Contrastar", () => contrastar()], ["✍️", "Redactar", () => sintetizar()], ["🎓", "Estudiar", () => estudiar()], ["📑", "Reporte", () => reporte()]].forEach(([i, t, f]) => { const b = el("button", "arch-btn"); b.append(el("span", "", i), el("b", "", t)); b.onclick = f; acc.appendChild(b); });
+      [["💬", "Preguntar", () => preguntar()], ["🔎", "Buscar", () => buscar()], ["🧾", "Extraer", () => extraer()], ["🏷️", "Códigos", () => codigosVista()], ["⇄", "Contrastar", () => contrastar()], ["✍️", "Redactar", () => sintetizar()], ["🎓", "Estudiar", () => estudiar()], ["📑", "Reporte", () => reporte()]].forEach(([i, t, f]) => { const b = el("button", "arch-btn"); b.append(window.Herramientas ? Herramientas.icono(i, "span") : el("span", "", i), el("b", "", t)); b.onclick = f; acc.appendChild(b); });
       c.appendChild(acc);
       const lista = el("div", "arch-lista");
       docs.sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).forEach(d => {
@@ -375,7 +375,7 @@ window.Archivos = (function () {
     c.appendChild(cuerpo);
     // Barra de selección
     const barra = el("div", "lector-barra oculto");
-    const bC = el("button", "boton primario", "🏷️ Codificar"), bW = el("button", "boton secundario", "❝ Citar en Word");
+    const bC = el("button", "boton primario", "Codificar"), bW = el("button", "boton secundario", "Citar en Word");
     barra.append(bC, bW); c.appendChild(barra);
     let sel = null;
     cuerpo.addEventListener("mouseup", () => setTimeout(() => {
@@ -439,7 +439,7 @@ window.Archivos = (function () {
     c.appendChild(el("code", "cita-sel", cita.texto));
     c.appendChild(el("p", "inv-nota", "Códigos: " + (cita.codigos.map(k => (codigos.find(x => x.id === k) || {}).nombre).filter(Boolean).join(", ") || "ninguno") + (cita.comentario ? " · " + cita.comentario : "") + (cita.origen === "ia" ? " · propuesta por la IA y aceptada por ti" : "")));
     const acc = el("div", "inv-acciones");
-    const bW = el("button", "boton secundario", "❝ Citar en Word"); bW.onclick = async () => { const d = await obtener(cita.doc); H().ejecutar(() => citarEnWord(d, cita.texto, ref(d, cita.pag, indiceGlobal(d, cita.pag, cita.par)))); };
+    const bW = el("button", "boton secundario", "Citar en Word"); bW.onclick = async () => { const d = await obtener(cita.doc); H().ejecutar(() => citarEnWord(d, cita.texto, ref(d, cita.pag, indiceGlobal(d, cita.pag, cita.par)))); };
     const bB = el("button", "enlace-sutil peligro", "Quitar cita"); bB.onclick = async () => { await borrar("citas", cid); leer(docId); };
     const bV = el("button", "enlace-sutil", "Volver"); bV.onclick = () => leer(docId);
     acc.append(bW, bB, bV); c.appendChild(acc);
@@ -564,7 +564,7 @@ window.Archivos = (function () {
         out.appendChild(fila2);
       });
       if (hits.length) {
-        const bC = el("button", "boton secundario", `🏷️ Codificar los ${Math.min(hits.length, 200)} resultados`);
+        const bC = el("button", "boton secundario", `Codificar los ${Math.min(hits.length, 200)} resultados`);
         bC.onclick = () => codificarResultados(hits.slice(0, 200), q.value);
         out.appendChild(bC);
       }
@@ -653,7 +653,7 @@ window.Archivos = (function () {
     const selD = el("select", "ajuste"); [["", `Todos mis documentos (${docs.length})`]].concat(docs.map(d => [d.id, d.nombre])).forEach(([v, t]) => { const o = el("option", "", t); o.value = v; selD.appendChild(o); }); selD.value = soloDoc || "";
     c.appendChild(selD);
     const modo = el("div", "nexus-modo");
-    const bCer = el("button", "activo", "🔒 Solo mis documentos"), bExp = el("button", "", "🌐 + Literatura académica");
+    const bCer = el("button", "activo", "Solo mis documentos"), bExp = el("button", "", "+ Literatura académica");
     let expandido = !!Config.get().nexusExpandido;
     const pintarModo = () => { bCer.classList.toggle("activo", !expandido); bExp.classList.toggle("activo", expandido); };
     bCer.onclick = () => { expandido = false; Config.set({ nexusExpandido: false }); pintarModo(); };
@@ -1059,7 +1059,7 @@ ${lista}`);
       c.appendChild(bA);
     }
     const acc = el("div", "inv-acciones");
-    const bR = el("button", "boton secundario", "📑 Reporte de códigos"); bR.onclick = () => reporte();
+    const bR = el("button", "boton secundario", "Reporte de códigos"); bR.onclick = () => reporte();
     const bQ = el("button", "boton secundario", "Exportar a ATLAS.ti / NVivo (.qdpx)"); bQ.onclick = () => H().ejecutar(exportarQDPX);
     const bV = el("button", "enlace-sutil", "← Mis documentos"); bV.onclick = () => abrir();
     acc.append(bR, bQ, bV); c.appendChild(acc);

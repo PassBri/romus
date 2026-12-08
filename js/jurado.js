@@ -185,7 +185,7 @@ ${doc.texto}`);
     clearInterval(sim.reloj);
     const habia = sim.evaluaciones.length;
     sim = null;
-    $("invResultado").classList.add("oculto");
+    if (Inv.cerrarResultado) Inv.cerrarResultado(); else $("invResultado").classList.add("oculto");
     H().ui.agregarMensaje("ia", habia ? `Simulacro detenido después de ${habia} ${habia === 1 ? "pregunta" : "preguntas"}.` : "Simulacro cancelado.");
   }
 
