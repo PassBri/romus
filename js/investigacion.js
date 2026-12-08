@@ -144,7 +144,7 @@ window.Inv = (function () {
   /** Enfoques sin hipótesis estadísticas (usan supuestos o tesis). */
   function sinHipotesis(e) { return /^(cualitativo|teorico)$/.test((e || enfoque()).id); }
   function enfoque() { const id = Config.get().enfoqueInvestigacion || "cuantitativo"; return Object.assign({ id }, ENFOQUES[id] || ENFOQUES.cuantitativo); }
-  function fijarEnfoque(id) { if (ENFOQUES[id]) { Config.set({ enfoqueInvestigacion: id }); if ($("selEnfoque")) $("selEnfoque").value = id; } return enfoque(); }
+  function fijarEnfoque(id) { if (ENFOQUES[id]) { Config.set({ enfoqueInvestigacion: id }); if ($("selEnfoque")) $("selEnfoque").value = id; trasCambio(); } return enfoque(); }
   /** Secciones del nivel con la metodología ajustada al enfoque. */
   function secciones() {
     const n = nivel(), e = enfoque();
@@ -164,8 +164,28 @@ window.Inv = (function () {
     });
   }
 
+  /* Ayuda corta bajo los selectores: qué significa el nivel y el enfoque elegidos, en palabras sencillas. */
+  const EN_SENCILLO = {
+    cuantitativo: "mides con números (encuestas, pruebas, escalas) y analizas con estadística",
+    cualitativo: "comprendes experiencias y significados (entrevistas, observación, grupos focales) y analizas por categorías",
+    mixto: "combinas números y experiencias en un mismo estudio",
+    teorico: "trabajas con textos y conceptos (autores, obras, documentos), sin recoger datos en campo"
+  };
+  const EXIGENCIA = { pregrado: "se pide claridad y viabilidad", especializacion: "se pide aplicación práctica", maestria: "se pide rigor y estado del arte", doctorado: "se pide un aporte original", posdoctorado: "se pide impacto y financiación" };
+  function pintarAyudaNivel() {
+    const caja = $("invAyudaNivel"); if (!caja) return;
+    const n = nivel(), e = enfoque();
+    caja.textContent = "";
+    caja.append(document.createTextNode(`${n.producto}: ${EXIGENCIA[n.id] || ""}. ${e.nombre}: ${EN_SENCILLO[e.id] || ""}. `));
+    const b = document.createElement("button"); b.type = "button"; b.className = "enlace-sutil"; b.textContent = "¿Cuál es el mío?";
+    b.onclick = () => { if (window.Guia && Guia.tema) mostrarTema(Guia.tema("enfoques")); };
+    caja.appendChild(b);
+  }
+
   function nivel() { const id = Config.get().nivelInvestigacion || "maestria"; return Object.assign({ id }, NIVELES[id] || NIVELES.maestria); }
-  function fijarNivel(id) { if (NIVELES[id]) { Config.set({ nivelInvestigacion: id }); if ($("selNivel")) $("selNivel").value = id; } return nivel(); }
+  function fijarNivel(id) { if (NIVELES[id]) { Config.set({ nivelInvestigacion: id }); if ($("selNivel")) $("selNivel").value = id; trasCambio(); } return nivel(); }
+  /** Al cambiar nivel o enfoque: ayuda, caja de herramientas y tarjeta de la etapa. */
+  function trasCambio() { pintarAyudaNivel(); if (window.Asesor && Asesor.pintarResumen && $("invHoy")) Asesor.pintarResumen($("invHoy")).catch(() => {}); if (window.Herramientas && $("invHerramientas")) Herramientas.pintar($("invHerramientas")); }
 
   /* ================= Trust Label ================= */
 
@@ -344,18 +364,24 @@ ${politica()}`;
     if (window.RomusUI) RomusUI.irPestana("investigar", { sinScroll: true });
     const caja = $("invResultado");
     caja.innerHTML = "";
+    // El resultado ocupa la pestaña como una pantalla propia; «← Investigar» vuelve a donde estabas.
+    const seccion = caja.closest(".investigacion");
     const cab = document.createElement("div");
     cab.className = "inv-cab";
-    const h = document.createElement("b"); h.textContent = titulo;
-    const x = document.createElement("button"); x.className = "enlace-sutil"; x.textContent = "Cerrar"; x.onclick = () => { caja.innerHTML = ""; caja.classList.add("oculto"); };
-    cab.append(h, x);
+    const x = document.createElement("button"); x.className = "inv-volver"; x.type = "button"; x.textContent = "← Investigar"; x.setAttribute("aria-label", "Volver a Investigar");
+    x.onclick = () => { caja.innerHTML = ""; caja.classList.add("oculto"); if (seccion) seccion.classList.remove("con-resultado"); const v = $("btnAsesor"); if (v) v.focus(); };
+    const h = document.createElement("h2"); h.className = "inv-titulo"; h.textContent = titulo; h.tabIndex = -1;
+    cab.append(x, h);
     const aviso = avisoCobertura();
     caja.append(cab);
     if (aviso) caja.append(aviso);
     caja.append(contenido);
     caja.classList.remove("oculto");
-    caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (seccion) seccion.classList.add("con-resultado");
+    const main = $("principal"); if (main) main.scrollTop = 0;
+    try { h.focus({ preventScroll: true }); } catch (e) { /* foco opcional */ }
   }
+  function cerrarResultado() { const caja = $("invResultado"); if (!caja) return; caja.innerHTML = ""; caja.classList.add("oculto"); const sec = caja.closest(".investigacion"); if (sec) sec.classList.remove("con-resultado"); }
   function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function irA(i) { if (i != null && i >= 0) Doc.seleccionarParrafo(i).catch(() => {}); }
 
@@ -1187,7 +1213,7 @@ ${politica()}`;
   function salirTutorial() {
     tutorialActivo = false;
     Config.set({ tutorial: null });
-    $("invResultado").classList.add("oculto");
+    cerrarResultado();
     ui.agregarMensaje("ia", "Terminaste el tutorial. Cuando quieras repasar un tema, pregúntame o abre la guía.");
     ui.hablar("Terminaste el tutorial. Pregúntame cuando tengas dudas.");
   }
@@ -1229,7 +1255,7 @@ ${politica()}`;
     c.appendChild(hoy);
     const boton = ([ico, t, d, fn]) => {
       const b = el("button", "asesor-op");
-      b.append(el("i", "", ico));
+      b.append((window.Herramientas ? Herramientas.icono(ico) : el("i", "", ico)));
       const tx = el("span", ""); tx.append(el("b", "", t), el("small", "", d)); b.appendChild(tx);
       b.onclick = fn;
       return b;
@@ -1293,7 +1319,7 @@ ${politica()}`;
   /** Devuelve una función si el comando es del modo investigación; si no, null. n = texto normalizado; original = texto con tildes. */
   function comando(n, original, signal) {
     original = original || n;
-    const extra = ["Archivos", "Comite", "Jurado", "Asesor", "APA", "Formato", "Datos", "Instrumentos", "Biblio", "Escritura", "Revision"].reduce((f, m) => f || (window[m] && window[m].comando ? window[m].comando(n, original) : null), null);
+    const extra = ["Archivos", "Comite", "Avanzado", "Jurado", "Asesor", "APA", "Formato", "Datos", "Instrumentos", "Biblio", "Escritura", "Revision"].reduce((f, m) => f || (window[m] && window[m].comando ? window[m].comando(n, original) : null), null);
     if (extra) return extra;
     const tarea = (fn) => async () => {
       ui.ocupar(true, "Investigación…");
@@ -1342,7 +1368,7 @@ ${politica()}`;
   function conectar(funciones) { ui = funciones; }
 
   return {
-    NIVELES, ENFOQUES, nivel, fijarNivel, enfoque, fijarEnfoque, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
+    NIVELES, ENFOQUES, nivel, fijarNivel, enfoque, fijarEnfoque, pintarAyudaNivel, cerrarResultado, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
     insertarEstructura, idear, coherencia, literatura, citar, evaluarRubrica, declaracion,
     preguntar, indiceGuia, mostrarTema, construir, asesor, iniciarTutorial, pasoTutorial, salirTutorial,
     _apa: apa, _verificar: verificar, citarObra, insertarEstructura, DESCRIPCIONES: GUIAS, _partirNombre: partirNombre, _aOracion: aOracion,

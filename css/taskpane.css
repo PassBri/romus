@@ -12,7 +12,7 @@
   --linea-2: #d4d8de;
   --texto: #1b1d21;
   --texto-2: #5c6370;
-  --tenue: #8b919c;
+  --tenue: #6b7280;
   --acento: #185abd;
   --acento-hover: #134a9c;
   --acento-suave: #eef3fb;
@@ -36,7 +36,7 @@
   --linea-2: #373c46;
   --texto: #eceef2;
   --texto-2: #a4abb8;
-  --tenue: #737b88;
+  --tenue: #8d95a3;
   --acento: #4f9bff;
   --acento-hover: #72b0ff;
   --acento-suave: rgba(79, 155, 255, .12);
@@ -790,3 +790,41 @@ body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0
 .asesor-op.recomendada { border-color: var(--acento); box-shadow: inset 3px 0 0 var(--acento); }
 .asesor-mas { margin-top: 6px; }
 .asesor-mas > .asesor-op { margin-top: 6px; }
+
+/* Herramientas por nivel (avanzado.js) */
+.av-fila { display: grid; grid-template-columns: minmax(0, 1fr) 34% 4.2em; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 0; }
+.av-fila span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-fila b { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; text-align: right; }
+.av-barra { display: block; height: 6px; border-radius: 3px; background: var(--superficie-2); overflow: hidden; }
+.av-barra i { display: block; height: 6px; border-radius: 3px; background: var(--acento); }
+.av-detalle { display: block; font-size: 11.5px; color: var(--texto-2); margin: -1px 0 4px; }
+.av-check { display: flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 13px; }
+.av-check input { width: 18px; height: 18px; }
+.traza { list-style: none; padding: 0; margin: 6px 0 2px; font-size: 12.5px; }
+.traza li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.traza li.no { color: var(--error); }
+.traza li.si { color: var(--texto); }
+.inv-ayuda-nivel { margin: 6px 2px 10px; font-size: 12.5px; line-height: 1.45; color: var(--texto-2); }
+.inv-ayuda-nivel .enlace-sutil { font-size: 12.5px; padding: 0; }
+.herr-vista { display: block; margin: 8px auto 2px; font-size: 13px; }
+
+/* Resultado como pantalla propia dentro de Investigar */
+.seccion.investigacion.con-resultado > :not(#invResultado) { display: none; }
+.seccion.investigacion.con-resultado > #invResultado { margin-top: 0; }
+.inv-cab { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.inv-volver { border: 0; background: none; color: var(--acento); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 8px 6px 0; min-height: 32px; cursor: pointer; }
+.inv-volver:hover { text-decoration: underline; }
+.inv-titulo { flex-basis: 100%; margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.inv-titulo:focus { outline: none; }
+
+/* Íconos de línea en lugar de emojis */
+.ico-linea { display: inline-flex; align-items: center; justify-content: center; }
+.ico-linea svg { width: 20px; height: 20px; fill: none; stroke: var(--acento); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.asesor-op .ico-linea { min-width: 22px; padding-top: 1px; }
+.inv-grande .ico-linea svg { width: 22px; height: 22px; }
+.inv-grande.pro .ico-linea svg { stroke: var(--oro); }
+.arch-btn .ico-linea svg { width: 18px; height: 18px; }
+.inv-grande.pro em { color: #8a6500; }
+:root[data-tema="oscuro"] .inv-grande.pro em { color: var(--oro); }
+.prioridad .av-nota { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; text-transform: none; letter-spacing: 0; color: var(--texto-2); }
+.av-fila.larga span { white-space: normal; }

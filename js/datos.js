@@ -76,7 +76,7 @@ window.Datos = (function () {
 
   function opcion(ico, titulo, desc, fn) {
     const { el } = H();
-    const b = el("button", "asesor-op"); b.append(el("i", "", ico));
+    const b = el("button", "asesor-op"); b.append((window.Herramientas ? Herramientas.icono(ico) : el("i", "", ico)));
     const tx = el("span", ""); tx.append(el("b", "", titulo), el("small", "", desc)); b.appendChild(tx);
     b.onclick = fn; return b;
   }

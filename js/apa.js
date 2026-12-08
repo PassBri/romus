@@ -712,7 +712,7 @@ ${lote.map((r, k) => `${k + 1}. ${r.texto}`).join("\n")}`, signal);
     const { el, tarjeta } = H();
     const c = el("div", "inv-cuerpo asesor");
     c.appendChild(el("p", "guia-resumen", "Soy tu asesor de normas APA 7. Te ayudo a citar, a armar referencias y a dejar tu documento con el formato correcto."));
-    const op = (ico, t, d, fn) => { const b = el("button", "asesor-op"); b.append(el("i", "", ico)); const tx = el("span", ""); tx.append(el("b", "", t), el("small", "", d)); b.appendChild(tx); b.onclick = fn; c.appendChild(b); };
+    const op = (ico, t, d, fn) => { const b = el("button", "asesor-op"); b.append((window.Herramientas ? Herramientas.icono(ico) : el("i", "", ico))); const tx = el("span", ""); tx.append(el("b", "", t), el("small", "", d)); b.appendChild(tx); b.onclick = fn; c.appendChild(b); };
     op("🧾", "Generar una referencia", "Artículo, libro, tesis, página web, ley, video, IA…: llenas los datos y obtienes referencia y cita.", () => generador());
     op("🔍", "Revisar mi documento con APA 7", "Citas, referencias, títulos, tablas, números, siglas y lenguaje. Corrijo lo seguro y comento lo demás.", () => H().ejecutar(revisor));
     op("📐", "Aplicar el formato APA 7", "Fuente, interlineado, sangrías, títulos, referencias, portada, número de página e índice.", () => { if (window.Formato) Formato.tarjetaOpciones(); });

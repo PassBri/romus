@@ -373,6 +373,14 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 
 ## Novedades
 
+### Próxima versión · Un asesor que piensa como asesor
+- **Lee tu tesis completa**: en documentos largos, Romus lee por capítulos y te dice qué apartados leyó solo en parte.
+- **Modo Tutor en todo Romus**: el chat, el Comité y las herramientas guían en vez de redactar. «Crear mi proyecto» pregunta antes de escribir por ti.
+- **Tu proyecto viaja con el .docx**: la bitácora, las decisiones y el registro de uso de IA se guardan dentro del documento.
+- **Avance real**: cuenta lo que escribiste tú, se ajusta a tu nivel y te dice qué falta (la pregunta, las citas, la muestra…).
+- **Más fácil de usar**: el asesor te propone un solo paso; la caja de herramientas muestra solo las de tu etapa; los resultados se abren como pantalla propia con «← Investigar»; el nivel y el enfoque se explican en palabras sencillas; íconos uniformes y mejor accesibilidad (teclado, lector de pantalla y contraste).
+- **Herramientas para tu nivel**: trazabilidad de variables o categorías, mapa de la brecha con OpenAlex, argumento de la tesis por capítulo, plan de publicación con revistas reales, marco lógico, plan de gestión de datos y kit de convocatoria.
+
 ### Próxima versión · Comité de asesores
 - **Comité de asesores**: di «Ok Romus, reúne al comité» o «pregúntale al comité si mi pregunta es investigable». Un Asesor Kuetz, un Experto temático, un Jurado y un Par tesista revisan tu documento y debaten contigo por voz. Un director decide quién habla en cada ronda, nadie repite lo que ya dijo otro, y la ronda termina con una pregunta para ti (con opciones cuando se puede elegir).
 - **Cambia con tu nivel**: en pregrado lidera el asesor y todo se explica con palabras sencillas; en doctorado lidera el jurado y pregunta de forma socrática; en posdoctorado el jurado lee como par evaluador de una convocatoria. Respeta el modo Tutor o Coautor.
