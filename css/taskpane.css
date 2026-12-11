@@ -325,6 +325,7 @@ textarea::placeholder { color: var(--tenue); }
 
 /* ===== Modo investigación (método Kuetz) ===== */
 .inv-selectores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.inv-selectores #selRol { grid-column: 1 / -1; }
 .inv-selectores select { min-width: 0; font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--linea-2); background: var(--superficie); color: var(--texto); }
 .inv-resultado { margin-top: 10px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px; padding: 12px; }
 .inv-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }

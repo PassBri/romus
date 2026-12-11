@@ -202,7 +202,8 @@ window.Herramientas = (function () {
       const espera = document.createElement("p"); espera.className = "inv-nota"; espera.textContent = "Buscando las herramientas de tu etapa…"; cont.appendChild(espera);
       Asesor.avance().then(a => {
         cont.innerHTML = "";
-        const xs = paraEtapa(a.actual.id);
+        const deRol = grupoRol(cont);
+        const xs = paraEtapa(a.actual.id).filter(t => !deRol.includes(t));
         grupoEn(cont, "Tu etapa: " + a.actual.nombre, xs);
         const nivelXs = visibles.filter(t => t.grupo === "nivel" && !xs.includes(t));
         if (nivelXs.length) grupoEn(cont, "Para " + Inv.nivel().nombre.toLowerCase(), nivelXs);
@@ -211,11 +212,24 @@ window.Herramientas = (function () {
       return;
     }
     if (sum) sum.textContent = `Todas las herramientas (${visibles.length})`;
+    grupoRol(cont);
     Object.keys(GRUPOS).forEach(g => {
       const xs = visibles.filter(t => t.grupo === g); if (!xs.length) return;
       grupoEn(cont, g === "nivel" ? "Para " + (window.Inv ? Inv.nivel().nombre.toLowerCase() : "tu nivel") : GRUPOS[g], xs);
     });
     pie("Ver solo las de mi etapa", "etapa");
+  }
+  /** Herramientas que van primero según el rol (no dependen del nivel). */
+  const PARA_ROL = {
+    director: { titulo: "Para revisar a tus estudiantes", ids: ["director", "informe", "rubrica", "coherencia", "aparevisor", "existen", "observaciones", "acta"] },
+    investigador: { titulo: "Para tu investigación", ids: ["reporte", "articulo", "publicacion", "brecha", "convocatoria", "existen", "fidelidad", "comite"] }
+  };
+  function grupoRol(cont) {
+    const r = window.Inv && Inv.rol ? Inv.rol().id : "estudiante";
+    const g = PARA_ROL[r]; if (!g) return [];
+    const xs = g.ids.map(porId).filter(Boolean);
+    if (xs.length) grupoEn(cont, g.titulo, xs);
+    return xs;
   }
   /** Herramientas recomendadas para cada etapa del método Kuetz. */
   const POR_ETAPA = {

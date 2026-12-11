@@ -1702,6 +1702,7 @@
     });
     $("selNivel").addEventListener("change", (e) => Inv.fijarNivel(e.target.value));
     $("selEnfoque").addEventListener("change", (e) => Inv.fijarEnfoque(e.target.value));
+    if ($("selRol")) $("selRol").addEventListener("change", (e) => Inv.fijarRol(e.target.value));
 
     $("btnPausa").addEventListener("click", alternarPausa);
     $("btnDetener").addEventListener("click", () => detenerLectura(true));
@@ -1928,6 +1929,7 @@
       Inv.conectar({ agregarMensaje, hablar, confirmar, ocupar, mostrarError, prefijar });
       $("selNivel").value = Inv.nivel().id;
       $("selEnfoque").value = Inv.enfoque().id;
+      if ($("selRol")) $("selRol").value = Inv.rol().id;
     }
     llenarAjustes();
     actualizarAvisoClave();
