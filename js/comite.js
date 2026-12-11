@@ -18,7 +18,7 @@ window.Comite = (function () {
     asesor: {
       nombre: "Asesor Kuetz", color: "acento",
       persona: "Eres el asesor metodológico del comité y aplicas el método Kuetz. Cuidas la coherencia entre problema, pregunta, objetivos y método, y siempre dejas claro cuál es el siguiente paso concreto. Eres cercano, exigente y práctico.",
-      herramientas: ["ruta", "coherencia", "estructura", "rubrica", "informe", "idear", "muestra", "instrumento", "validacion", "etica", "spss", "atlas"]
+      herramientas: ["ruta", "tallerIdea", "coherencia", "estructura", "rubrica", "informe", "idear", "muestra", "instrumento", "validacion", "etica", "spss", "atlas"]
     },
     experto: {
       nombre: "Experto temático", color: "cian",
