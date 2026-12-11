@@ -430,6 +430,7 @@ ${politica()}`;
     const n = nivel();
     const doc = await documentoNumerado();
     const base = idea && idea.trim() ? `Idea del usuario: «${idea}»` : "El usuario no dio una idea explícita: usa lo que haya en el documento.";
+    if (modoTutor()) return idearTutor(base, n, doc, signal);
     const d = await pedirHerramienta("propuesta_investigacion",
       "Convierte una idea en una propuesta de investigación inicial ajustada al nivel.",
       {
@@ -476,6 +477,44 @@ ${politica()}`;
     c.appendChild(fila);
     tarjeta("Propuesta inicial · " + n.nombre, c);
     ui.hablar(`Te propongo esta pregunta: ${d.preguntas[0]} Revisa las alternativas y los objetivos en el panel.`);
+  }
+
+  /** Idear en modo Tutor: Romus no redacta problema ni objetivos; pregunta, da criterios y un ejemplo sobre OTRO tema. */
+  async function idearTutor(base, n, doc, signal) {
+    const d = await pedirHerramienta("guia_idea",
+      "Guía al estudiante para convertir su idea en problema, pregunta y objetivos sin redactarlos por él.",
+      {
+        type: "object",
+        properties: {
+          lectura: { type: "string", description: "Qué entiendes de su idea, en una o dos frases, sin reformularla como problema" },
+          preguntas_guia: { type: "array", items: { type: "string" }, description: "4 a 6 preguntas que el estudiante debe responder para delimitar (población, lugar, tiempo, qué quiere saber, por qué importa)" },
+          criterios: { type: "array", items: { type: "string" }, description: "3 a 5 criterios que debe cumplir una buena pregunta de investigación en este nivel" },
+          ejemplo_otro_tema: { type: "string", description: "Un ejemplo breve de pregunta y objetivo general sobre un tema DISTINTO al del estudiante" },
+          enfoque_posible: { type: "string", description: "Qué enfoques podrían servir y qué decide entre ellos (sin elegir por él)" },
+          busqueda: { type: "string", description: "3 a 6 palabras clave en inglés para buscar literatura" }
+        },
+        required: ["lectura", "preguntas_guia", "criterios", "ejemplo_otro_tema", "busqueda"]
+      },
+      `${base}\nNivel: ${n.nombre} (${n.producto}). Enfoque preferido: ${enfoque().nombre.toLowerCase()}.\nMODO TUTOR: no escribas su problema, su pregunta ni sus objetivos. El ejemplo debe ser de otro tema.\n\nDocumento actual (contexto):\n${doc.texto.slice(0, 20000)}`, signal);
+    registrar("Ideación guiada (Tutor)", String(d.lectura).slice(0, 80), "modelo");
+    const c = el("div", "inv-cuerpo");
+    c.appendChild(etiqueta("guia", "modo Tutor · lo escribes tú"));
+    c.appendChild(el("p", "", d.lectura));
+    const bloque = (t, v) => { if (!v || (Array.isArray(v) && !v.length)) return; c.appendChild(el("div", "inv-sub", t)); if (Array.isArray(v)) { const ol = el("ol"); v.forEach(x => ol.appendChild(el("li", "", x))); c.appendChild(ol); } else c.appendChild(el("p", "", v)); };
+    bloque("Responde estas preguntas", d.preguntas_guia);
+    bloque("Una buena pregunta en tu nivel", d.criterios);
+    bloque("Ejemplo con otro tema", d.ejemplo_otro_tema);
+    bloque("Enfoques posibles", d.enfoque_posible);
+    const fila = el("div", "inv-acciones");
+    const bLit = el("button", "boton primario", "Buscar literatura");
+    bLit.onclick = () => literatura(d.busqueda);
+    const bIdea = el("button", "boton secundario", "Escribir mi idea en el Taller");
+    bIdea.onclick = () => window.Idea && Idea.abrir();
+    fila.append(bLit, bIdea);
+    c.appendChild(fila);
+    c.appendChild(el("p", "inv-nota", "Escribe tu pregunta en el documento y pide «revisa la coherencia»: te digo si encaja. Para que Romus redacte un borrador, cambia a Coautor en Ajustes."));
+    tarjeta("Idear contigo · " + n.nombre, c);
+    ui.hablar("Te dejo preguntas para delimitar tu idea y un ejemplo con otro tema. Escríbela tú y la revisamos.");
   }
 
   /* ================= 3. Matriz de coherencia ================= */

@@ -145,6 +145,9 @@ window.Instrumentos = (function () {
     const tipo = tipoForzado || ({ cualitativo: "guion", teorico: "ficha" }[Inv.enfoque().id] || "cuestionario");
     if (tipo === "ficha") return fichaDocumental(doc, signal);
     const cuali = tipo === "guion";
+    // Modo Tutor: Romus arma la matriz y deja un solo ítem modelo por dimensión; el estudiante redacta los demás.
+    const tutor = Inv.modoTutor ? Inv.modoTutor() : false;
+    const reglaTutor = tutor ? `\nMODO TUTOR (elegido por el estudiante): propón la estructura completa (variables, dimensiones e indicadores, o categorías y subcategorías), pero escribe SOLO UN ${cuali ? "pregunta" : "ítem"} modelo por ${cuali ? "categoría" : "dimensión"}. El estudiante redactará los demás. En «advertencias» dile qué debe cuidar al escribirlos.` : "";
     let d;
     if (!cuali) {
       d = await pedirHerramienta("cuestionario", "Cuestionario tipo Likert construido desde la operacionalización del proyecto.",
@@ -161,7 +164,7 @@ window.Instrumentos = (function () {
         }, required: ["titulo", "escala", "dimensiones"] },
         `Diseña el cuestionario del proyecto a partir de su operacionalización (variables, dimensiones e indicadores). Si el documento no la tiene completa, propónla desde los objetivos y anótalo en «advertencias».
 Reglas de redacción de ítems: una sola idea por ítem, afirmaciones claras y breves, sin dobles negaciones, sin términos técnicos, adaptadas a la población (si son niños, frases muy sencillas). Entre 2 y 4 ítems por indicador, máximo 40 en total. Incluye algunos ítems invertidos (marcados) para controlar la aquiescencia.
-Nivel: ${Inv.nivel().nombre}.
+Nivel: ${Inv.nivel().nombre}.${reglaTutor}
 
 DOCUMENTO:
 ${doc.texto}`, signal);
@@ -178,7 +181,7 @@ ${doc.texto}`, signal);
           advertencias: { type: "array", items: { type: "string" } }
         }, required: ["titulo", "categorias"] },
         `Diseña el guion de entrevista semiestructurada del proyecto a partir de sus categorías y subcategorías (o de sus objetivos, si no las tiene; anótalo en «advertencias»).
-Reglas: preguntas abiertas, neutrales, de una idea; sin preguntas que sugieran la respuesta; empieza por lo general y cómodo; 2 a 4 preguntas por subcategoría con repreguntas para profundizar. Máximo 20 preguntas. Lenguaje adecuado a la población.
+Reglas: preguntas abiertas, neutrales, de una idea; sin preguntas que sugieran la respuesta; empieza por lo general y cómodo; 2 a 4 preguntas por subcategoría con repreguntas para profundizar. Máximo 20 preguntas. Lenguaje adecuado a la población.${reglaTutor}
 
 DOCUMENTO:
 ${doc.texto}`, signal);
@@ -194,7 +197,8 @@ ${doc.texto}`, signal);
     registrar(cuali ? "Guion de entrevista" : "Cuestionario", `${k} ${cuali ? "preguntas" : "ítems"}`, "modelo");
 
     const c = el("div", "inv-cuerpo instrumento");
-    c.appendChild(etiqueta("modelo", "borrador para validar con jueces y prueba piloto"));
+    c.appendChild(etiqueta("modelo", tutor ? "modo Tutor · estructura y un modelo; los demás los escribes tú" : "borrador para validar con jueces y prueba piloto"));
+    if (tutor) c.appendChild(el("p", "inv-nota", `Estás en modo Tutor: te doy la matriz y un ${cuali ? "pregunta" : "ítem"} de ejemplo por ${cuali ? "categoría" : "dimensión"}. Escribe los demás siguiendo ese modelo y luego valídalos con jueces.`));
     c.appendChild(el("p", "guia-resumen", cuali ? `Guion con ${k} preguntas en ${(d.categorias || []).length} categorías.` : `Cuestionario de ${k} ítems en ${(d.dimensiones || []).length} dimensiones, con escala de ${(d.escala || []).length} opciones (${(d.escala || []).join(", ")}).`));
     const det = el("details", "apa-cat"); det.appendChild(el("summary", "", cuali ? "Ver preguntas" : "Ver ítems"));
     if (!cuali) (d.dimensiones || []).forEach(dm => { det.appendChild(el("b", "", `${dm.variable} · ${dm.dimension}`)); const ol = el("ul", "guia-puntos"); (dm.indicadores || []).forEach(ind => (ind.items || []).forEach(it => ol.appendChild(el("li", "", `${it.codigo}. ${it.texto}${it.invertido ? " (invertido)" : ""}`)))); det.appendChild(ol); });
