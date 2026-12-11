@@ -751,10 +751,15 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   RESUMEN DE LA FUENTE
       const x = r[k] || a.actual;
       const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
       const cab = el("div", "hoy-cab");
-      cab.append(el("span", "", `Etapa ${k + 1} de ${r.length} · `), el("b", "", x.nombre), el("span", "hoy-porc", `${a.porc} %`));
+      // Con el trabajo casi completo, una sola señal: qué reforzar, no «Etapa 3 de 8».
+      const casi = a.porc >= 80 && !a.filas.every(f => f.hecha);
+      const fa = a.filas.find(f => f.id === a.actual.id) || {};
+      if (casi) cab.append(el("span", "", "Te falta reforzar: "), el("b", "", x.nombre), el("span", "hoy-porc", `${a.porc} %`));
+      else cab.append(el("span", "", `Etapa ${k + 1} de ${r.length} · `), el("b", "", x.nombre), el("span", "hoy-porc", `${a.porc} %`));
       const barra = el("div", "hoy-barra"); barra.setAttribute("role", "group"); barra.setAttribute("aria-label", `Avance ${a.porc} %, etapa ${k + 1} de ${r.length}`);
       a.filas.forEach((f, i) => { const s = el("button", "hoy-tramo" + (f.hecha ? " hecha" : i === k ? " actual" : "")); s.title = (r[i] || f).nombre; s.setAttribute("aria-label", `${(r[i] || f).nombre}${f.hecha ? ", terminada" : i === k ? ", etapa actual" : ""}`); s.onclick = () => H().ejecutar(() => etapa(f.id)); barra.appendChild(s); });
-      const sig = el("p", "hoy-sig", x.consejo);
+      const detalle = casi ? [fa.palabras < fa.umbral ? `${fa.palabras} de ${fa.umbral} palabras` : "", (fa.faltan || []).slice(0, 2).join("; ")].filter(Boolean).join(" · ") : "";
+      const sig = el("p", "hoy-sig", casi ? `Casi terminas. ${detalle ? "En esta parte: " + detalle + "." : x.consejo}` : x.consejo);
       const acc = el("div", "hoy-acciones");
       const bE = el("button", "enlace-sutil", "Qué sigue"); bE.onclick = () => H().ejecutar(() => etapa(x.id));
       acc.appendChild(bE);
