@@ -295,8 +295,14 @@ window.Formato = (function () {
     if (!d.titulo) return "no";
     return Word.run(async (ctx) => {
       const ps = ctx.document.body.paragraphs; ps.load("items/text"); await ctx.sync();
+      // Hay portada solo si, junto al título, aparecen al comienzo otros datos de portada (autor, institución,
+      // programa o docente). Un título solo arriba no es una portada: APA 7 lo repite en la primera página del texto.
       const primeros = ps.items.slice(0, 12).map(p => H().norm(p.text));
-      if (primeros.some(t => t && t === H().norm(d.titulo))) return "existe";
+      const n = (x) => H().norm(x || "");
+      const otros = [d.estudiante, d.institucion, d.programa, d.asesor, d.curso].map(n).filter(x => x.length > 3);
+      const hayTitulo = primeros.some(t => t && t === n(d.titulo));
+      const hayDatos = otros.some(x => primeros.some(t => t && t.includes(x)));
+      if (hayTitulo && hayDatos) return "existe";
       const body = ctx.document.body;
       const lineas = [
         ["", false], ["", false], ["", false],
