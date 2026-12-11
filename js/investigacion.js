@@ -1276,7 +1276,7 @@ ${politica()}`;
     const n = nivel(), e = enfoque();
     const conf = el("div", "asesor-conf");
     conf.appendChild(el("span", "", `Tu proyecto: ${n.nombre} · enfoque ${e.nombre.toLowerCase()}`));
-    const cambiar = el("button", "enlace-sutil", "Cambiar"); cambiar.onclick = () => { const s = $("selNivel"); if (s) { s.focus(); s.scrollIntoView({ block: "center" }); } };
+    const cambiar = el("button", "enlace-sutil", "Cambiar"); cambiar.onclick = () => { if (window.InicioSencillo) { InicioSencillo.abrirPerfil(); return; } const s = $("selNivel"); if (s) { s.focus(); s.scrollIntoView({ block: "center" }); } };
     const queEs = el("button", "enlace-sutil", "¿Cuál es el mío?"); queEs.onclick = () => mostrarTema(Guia.tema("enfoques"));
     conf.append(cambiar, queEs);
     c.appendChild(conf);

@@ -53,6 +53,8 @@
     if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
     if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
     if (nombre === "investigar" && antes !== nombre && window.Herramientas && $("detHerramientas") && $("detHerramientas").open) Herramientas.pintar($("invHerramientas"));
+    if (window.InicioSencillo) InicioSencillo.cerrarHoja();
+    try { document.dispatchEvent(new CustomEvent("romus:pestana", { detail: nombre })); } catch (e) { /* navegador antiguo */ }
   }
   function marcarPestana(nombre) { const b = document.querySelector(`.pestana[data-ir="${nombre}"]`); if (b && pestanaActual() !== nombre) b.classList.add("novedad"); }
   window.RomusUI = { irPestana, pestanaActual, marcarPestana };
@@ -1945,6 +1947,7 @@
       $("selEnfoque").value = Inv.enfoque().id;
       if ($("selRol")) $("selRol").value = Inv.rol().id;
     }
+    if (window.InicioSencillo) { try { InicioSencillo.iniciar(); } catch (e) { console.error(e); } }
     llenarAjustes();
     actualizarAvisoClave();
     conectarEventos();

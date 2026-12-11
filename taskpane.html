@@ -166,6 +166,8 @@
           <svg viewBox="0 0 24 24"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg>
           <span><b>Asesor de investigación</b><small>¿No sabes por dónde empezar? Toca aquí o di «Ok Romus, asesor».</small></span>
         </button>
+        <details id="invPerfil" class="inv-perfil">
+          <summary><span id="invPerfilTxt">Tu perfil</span><span class="inv-perfil-cambiar">Cambiar</span></summary>
         <div class="inv-selectores">
           <select id="selRol" title="¿Quién usa Romus?" aria-label="Rol">
             <option value="estudiante">Soy estudiante</option>
@@ -187,6 +189,7 @@
           </select>
         </div>
         <p id="invAyudaNivel" class="inv-ayuda-nivel" aria-live="polite"></p>
+        </details>
         <div class="inv-grandes">
           <button id="btnCrearProyecto" class="inv-grande pro">
             <i>🚀</i><span><b>Crear mi proyecto <em>★ Pro</em></b><small>Desde cero, con el método Kuetz y fuentes reales</small></span>
@@ -569,6 +572,7 @@
   <script src="js/idea.js?v=3.10.0"></script>
   <script src="js/reporte.js?v=3.10.0"></script>
   <script src="js/herramientas.js?v=3.10.0"></script>
+  <script src="js/inicio.js?v=3.10.0"></script>
   <script src="js/app.js?v=3.10.0"></script>
 </body>
 </html>
