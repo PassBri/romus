@@ -373,6 +373,12 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 
 ## Novedades
 
+### Próxima versión · Taller de la idea
+- **Taller de la idea**: di «Ok Romus, taller de la idea». Escribes tu tesis en una frase («Después de mi trabajo se sabrá que…»); Romus busca en OpenAlex los trabajos publicados más cercanos y pone la frase a prueba con seis criterios: una sola idea, precisa, distinta de lo publicado, se puede poner a prueba (qué la desmentiría, según tu enfoque), le importa a alguien y coincide con tu documento. Por cada criterio que no resiste te deja una pregunta; reescribes y vuelves a probar.
+- La exigencia de novedad cambia con el nivel: en pregrado basta un aporte claro en un contexto concreto; en doctorado, algo que los trabajos más cercanos no dicen.
+- En modo Tutor solo pregunta; en Coautor también propone dos borradores. Las versiones quedan en «Mi proyecto» y, cuando la frase resiste, la guardas como tesis central del proyecto o la llevas al Comité de asesores.
+- Si OpenAlex no responde, Romus lo dice y no da por «nueva» una idea que no pudo comparar.
+
 ### Próxima versión · Informe con evidencia y Voces de tu tesis
 - **Informe con evidencia**: di «Ok Romus, haz el informe de avance». Romus primero planea de 2 a 5 apartados, luego parte cada uno en subpreguntas, busca en tu documento los párrafos que las responden y solo con ellos escribe. Cada fortaleza o debilidad lleva su fragmento literal (Romus comprueba que exista); lo que la IA no pudo respaldar se descarta y se te dice cuántas descartó. Se abre en Word como informe aparte para tu director.
 - **Voces de tu tesis**: Romus identifica a quiénes toca tu investigación (participantes, docentes, familias, institución, jurado, financiador en posdoctorado) y les hace tu pregunta. Responden desde su lugar para que anticipes objeciones; siempre se marca como simulación, no como datos. Con un toque llevas sus objeciones al Comité de asesores.

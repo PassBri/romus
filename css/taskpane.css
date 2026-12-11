@@ -804,6 +804,8 @@ body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0
 .traza li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .traza li.no { color: var(--error); }
 .traza li.si { color: var(--texto); }
+.idea-criterio { display: flex; flex-direction: column; gap: 2px; padding: 2px 0; }
+.idea-criterio small { color: var(--texto-2); }
 .inv-ayuda-nivel { margin: 6px 2px 10px; font-size: 12.5px; line-height: 1.45; color: var(--texto-2); }
 .inv-ayuda-nivel .enlace-sutil { font-size: 12.5px; padding: 0; }
 .herr-vista { display: block; margin: 8px auto 2px; font-size: 13px; }
