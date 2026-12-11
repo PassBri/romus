@@ -102,6 +102,24 @@ window.Doc = (function () {
     secs.push(actual);
     return secs.filter(s => s.encabezado || s.parrafos.length);
   }
+  /* Una sección muy larga (o un documento sin títulos) se parte en bloques del mismo tamaño, para que el
+     reparto de espacio cubra también su parte media y no solo su comienzo y su cierre (idea del muestreo por
+     bloques del motor de MiroFish, reescrita aquí). */
+  function enBloques(secs, esPri, tam) {
+    const BLOQUE = LIMITE_CONTEXTO / 8;
+    const out = [];
+    secs.forEach(s => {
+      const t = tam(s.parrafos);
+      if (esPri(s) || t <= BLOQUE * 2) { out.push(s); return; }
+      const n = Math.min(12, Math.ceil(t / BLOQUE));
+      const objetivo = t / n;
+      let parte = [], acum = 0, k = 1;
+      const cerrar = () => { if (!parte.length) return; out.push({ titulo: `${s.titulo} (parte ${k} de ${n})`, i: k === 1 ? s.i : parte[0].i, encabezado: k === 1 ? s.encabezado : null, parte: { k, n, de: s.titulo }, parrafos: parte }); k++; parte = []; acum = 0; };
+      s.parrafos.forEach(p => { parte.push(p); acum += tam([p]); if (acum >= objetivo && k < n) cerrar(); });
+      cerrar();
+    });
+    return out;
+  }
   function contextoPorSecciones(parrafos, prioridad) {
     const linea = (p) => `[${p.i}]${esTitulo(p.estilo) ? " (" + p.estilo + ")" : ""} ${p.texto}`;
     const utiles = parrafos.filter(p => p.texto.trim());
@@ -110,10 +128,10 @@ window.Doc = (function () {
       ultimaCobertura = { completo: true, total: utiles.length, leidos: utiles.length, resumidas: [] };
       return completo || "(El documento está vacío.)";
     }
-    const secs = partirSecciones(utiles);
     const pri = (prioridad || []).filter(Boolean);
     const esPri = (s) => pri.some(re => re.test(s.titulo));
     const tam = (ps) => ps.reduce((a, p) => a + linea(p).length + 1, 0);
+    const secs = enBloques(partirSecciones(utiles), esPri, tam);
     const presupuesto = LIMITE_CONTEXTO * 0.9;
     // 1) Los apartados prioritarios, completos (hasta el 65 % del espacio).
     let usado = 0;
@@ -145,11 +163,12 @@ window.Doc = (function () {
       const cuerpo = [];
       let previo = null;
       ps.forEach(p => { if (previo !== null && p.i !== previo + 1 && s.parrafos.some(q => q.i > previo && q.i < p.i)) cuerpo.push("(… párrafos omitidos …)"); cuerpo.push(linea(p)); previo = p.i; });
-      return (s.encabezado ? linea(s.encabezado) + "\n" : "") + cuerpo.join("\n") + (omitidos ? `\n(Sección leída en parte: se omitieron ${omitidos} de ${s.parrafos.length} párrafos.)` : "");
+      return (s.encabezado ? linea(s.encabezado) + "\n" : s.parte ? `(«${s.parte.de}», parte ${s.parte.k} de ${s.parte.n})\n` : "") + cuerpo.join("\n") + (omitidos ? `\n(Sección leída en parte: se omitieron ${omitidos} de ${s.parrafos.length} párrafos.)` : "");
     });
-    const resumidas = secs.filter(s => !s.completa && s.encabezado).map(s => s.titulo);
+    const resumidas = Array.from(new Set(secs.filter(s => !s.completa && (s.encabezado || s.parte)).map(s => s.parte ? s.parte.de : s.titulo)));
     ultimaCobertura = { completo: false, total: utiles.length, leidos, resumidas, cuando: Date.now() };
-    return `(Documento largo: se leyeron completos ${secs.length - resumidas.length} de ${secs.length} apartados; de los demás, el comienzo y el cierre. No afirmes nada sobre lo omitido: si lo necesitas, dilo.)\n` + partes.join("\n");
+    const totalSecs = new Set(secs.map(s => s.parte ? s.parte.de : s.titulo)).size;
+    return `(Documento largo: se leyeron completos ${totalSecs - resumidas.length} de ${totalSecs} apartados; de los demás, fragmentos de su comienzo, su parte media y su cierre. No afirmes nada sobre lo omitido: si lo necesitas, dilo.)\n` + partes.join("\n");
   }
 
   async function seleccionarParrafo(i) {
