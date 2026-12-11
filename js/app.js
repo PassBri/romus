@@ -189,10 +189,24 @@
     hablar(texto);
   }
 
+  /** Aviso de error visible en cualquier pestaña (role=alert), con cierre manual y automático. */
+  function avisoFlotante(msg) {
+    let t = document.getElementById("avisoFlotante");
+    if (!t) {
+      t = document.createElement("div"); t.id = "avisoFlotante"; t.className = "aviso-flotante"; t.setAttribute("role", "alert");
+      const tx = document.createElement("span"); const b = document.createElement("button");
+      b.type = "button"; b.className = "enlace-sutil"; b.textContent = "Cerrar"; b.onclick = () => t.classList.add("oculto");
+      t.append(tx, b); document.body.appendChild(t);
+    }
+    t.firstChild.textContent = msg; t.classList.remove("oculto");
+    clearTimeout(avisoFlotante.temp); avisoFlotante.temp = setTimeout(() => t.classList.add("oculto"), 12000);
+  }
   function mostrarError(e) {
     if (e && e.name === "AbortError") { agregarMensaje("sistema", "Tarea cancelada."); return; }
     const msg = (e && e.message) || String(e);
     agregarMensaje("error", msg);
+    // Si el estudiante no está en Inicio, el error también se ve donde pidió la acción.
+    if (pestanaActual() !== "inicio") avisoFlotante(msg);
     fijarEstado("Error", "error");
     if (e && e.sinClave) $("avisoClave").classList.remove("oculto");
     console.error(e);
