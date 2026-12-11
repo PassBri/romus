@@ -846,3 +846,9 @@ body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0
 .reporte-lista li::before { position: absolute; left: 2px; top: 0; font-weight: 700; }
 .reporte-lista li.ok::before { content: "✓"; color: var(--ok, #107c10); }
 .reporte-lista li.falta::before { content: "○"; color: var(--aviso, #bc4b09); }
+/* Calculadora de presupuesto */
+.scroll-x { overflow-x: auto; }
+.presupuesto-tabla { width: 100%; font-size: 12px; }
+.presupuesto-tabla input { width: 100%; min-width: 72px; padding: 4px 6px; font-size: 12px; text-align: right; }
+.presupuesto-tabla td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.presupuesto-tabla tr.total td { font-weight: 700; border-top: 1px solid var(--linea-2); }
