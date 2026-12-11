@@ -317,9 +317,11 @@ window.APA = (function () {
       const reEtal = /\bet\.? al\b(?!\.)|\bet\. al\./g;
       while ((m = reEtal.exec(t))) add("citas", p, m[0], "Se escribe «et al.» (con punto solo al final).", { buscar: m[0], reemplazar: "et al." });
       const reTres = /\(([A-ZÁÉÍÓÚÑ][^(),;]{1,40}),\s+([A-ZÁÉÍÓÚÑ][^(),;]{1,40})\s+(?:y|&)\s+([A-ZÁÉÍÓÚÑ][^(),;]{1,40}),\s*((?:19|20)\d{2}[a-z]?)/g;
-      while ((m = reTres.exec(t))) add("citas", p, m[0], "Con tres o más autores, APA 7 usa el primer apellido y «et al.» desde la primera cita.", { buscar: m[0], reemplazar: `(${m[1].trim()} et al., ${m[4]}` });
+      while ((m = reTres.exec(t))) if (!/mente$/i.test(m[1].trim())) add("citas", p, m[0], "Con tres o más autores, APA 7 usa el primer apellido y «et al.» desde la primera cita.", { buscar: m[0], reemplazar: `(${m[1].trim()} et al., ${m[4]}` });
       const reTresN = /\b([A-ZÁÉÍÓÚÑ][\wáéíóúñ'-]+),\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñ'-]+)\s+(?:y|&)\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñ'-]+)\s+\(((?:19|20)\d{2}[a-z]?)\)/g;
-      while ((m = reTresN.exec(t))) add("citas", p, m[0], "Con tres o más autores, escribe solo el primero seguido de «et al.».", { buscar: m[0], reemplazar: `${m[1]} et al. (${m[4]})` });
+      // «Finalmente, Pettigrew y Tropp (2006)»: la primera palabra es un conector, no un autor.
+      const CONECTOR = /mente$|^(adem[aá]s|asimismo|igualmente|tambi[eé]n|luego|despu[eé]s|entonces|as[ií]|primero|segundo|tercero|por (ejemplo|ello|eso|otra parte|su parte|tanto)|sin embargo|no obstante|en (cambio|efecto|consecuencia|s[ií]ntesis|resumen|particular)|de hecho|incluso|aunque|mientras|para|seg[uú]n|como|cuando|donde|en|con|por|sobre|desde|hasta|tras|ante|bajo|al|del|la|el|los|las|un|una|este|esta|estos|estas)$/i;
+      while ((m = reTresN.exec(t))) if (!CONECTOR.test(m[1])) add("citas", p, m[0], "Con tres o más autores, escribe solo el primero seguido de «et al.».", { buscar: m[0], reemplazar: `${m[1]} et al. (${m[4]})` });
       const reComa = /\(([A-ZÁÉÍÓÚÑ][a-záéíóúñü'-]+(?: et al\.)?)\s+((?:19|20)\d{2}[a-z]?)\)/g;
       while ((m = reComa.exec(t))) add("citas", p, m[0], "Falta la coma entre el autor y el año.", { buscar: m[0], reemplazar: `(${m[1]}, ${m[2]})` });
       const rePag = /\bp[áa]gs?\.?\s*(\d+)/g;
