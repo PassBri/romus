@@ -835,3 +835,8 @@ body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0
 .aviso-flotante { position: fixed; left: 12px; right: 12px; bottom: 78px; z-index: 60; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border-radius: 8px; background: #fde7e9; color: #751d1f; border: 1px solid #f1bbbc; font-size: 13px; line-height: 1.4; box-shadow: 0 4px 8px rgba(0,0,0,.14); }
 .aviso-flotante.oculto { display: none; }
 .aviso-flotante .enlace-sutil { color: #751d1f; flex: none; }
+/* Comité: las respuestas sugeridas son frases; ocupan el ancho y saltan de línea */
+.comite-opciones { flex-direction: column; align-items: stretch; }
+.comite-opcion { white-space: normal; text-align: start; height: auto; min-height: 32px; line-height: 1.35; padding-block: 6px; max-width: 100%; }
+.comite-entrada { flex-wrap: wrap; }
+.comite-entrada input { flex: 1 1 160px; min-width: 0; }
