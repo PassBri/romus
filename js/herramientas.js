@@ -37,6 +37,7 @@ window.Herramientas = (function () {
     sustentacion: '<circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 11h3M18 11h3M4.5 7.5l2 1M19.5 7.5l-2 1"/>',
     diapositivas: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12l3-3 2.5 2 4-4"/>',
     articulo: '<path d="M4 5h13v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-3 0M7 9h7M7 12.5h7M7 16h4"/>',
+    reporte: '<path d="M7 4h10v17H7z"/><path d="M10 4V2.5h4V4"/><path d="M9.5 9l1.2 1.2L13 8M9.5 14l1.2 1.2L13 13M14.5 9.5h1M14.5 14.5h1"/>',
     usoia: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
     guia: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9M12 17.2v.3"/>',
     teoria: '<path d="M12 22V12M12 12C9 12 6 10 6 6c3 0 6 2 6 6zM12 12c3 0 6-2 6-6-3 0-6 2-6 6zM12 15c-2.5 0-4.5-1.5-5-4M12 15c2.5 0 4.5-1.5 5-4"/>',
@@ -152,6 +153,7 @@ window.Herramientas = (function () {
     ["apa", "apaformato", "Formato APA 7", "Fuente, interlineado, títulos, portada, índice", "formato", () => Formato.tarjetaOpciones()],
     ["apa", "apacita", "Generar cita", "Paráfrasis, textual, de autor, cita de cita, corporativa…", "cita", () => APA.generadorCitas()],
     ["apa", "apareferencia", "Generar referencia", "Libro, artículo, tesis, web, ley, IA…", "referencia", () => APA.generador()],
+    ["entregar", "reporte", "Guías de reporte", "STROBE, CONSORT, PRISMA o COREQ: lo que pide una revista", "reporte", run(() => Reporte.abrir())],
     ["entregar", "existen", "¿Mis fuentes existen?", "Verifica citas y referencias", "existen", cmd("verifica las referencias")],
     ["entregar", "observaciones", "Observaciones", "Matriz de respuesta al jurado o asesor", "observaciones", run(() => Revision.observaciones())],
     ["entregar", "acta", "Acta de asesoría", "Con compromisos y firmas", "acta", () => Revision.acta()],
@@ -239,7 +241,7 @@ window.Herramientas = (function () {
     metodologia: ["muestra", "instrumento", "etica", "coherencia"],
     campo: ["validacion", "etica", "spss", "atlas"],
     resultados: ["spss", "atlas", "docscodigos", "aparevisor"],
-    discusion: ["discusion", "conclusiones", "resumen", "apaformato"],
+    discusion: ["discusion", "conclusiones", "resumen", "reporte", "apaformato"],
     sustentacion: ["sustentacion", "diapositivas", "observaciones", "articulo"]
   };
   /* Herramientas de nivel que se suman a cada etapa (solo si aplican al nivel actual). */

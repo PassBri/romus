@@ -840,3 +840,9 @@ body:not([data-pestana="inicio"]) .nucleo .mic { height: 32px; padding: 0 12px 0
 .comite-opcion { white-space: normal; text-align: start; height: auto; min-height: 32px; line-height: 1.35; padding-block: 6px; max-width: 100%; }
 .comite-entrada { flex-wrap: wrap; }
 .comite-entrada input { flex: 1 1 160px; min-width: 0; }
+/* Guías de reporte */
+.reporte-lista { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+.reporte-lista li { padding-left: 22px; position: relative; font-size: 12.5px; line-height: 1.4; }
+.reporte-lista li::before { position: absolute; left: 2px; top: 0; font-weight: 700; }
+.reporte-lista li.ok::before { content: "✓"; color: var(--ok, #107c10); }
+.reporte-lista li.falta::before { content: "○"; color: var(--aviso, #bc4b09); }
