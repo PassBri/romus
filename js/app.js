@@ -44,6 +44,7 @@
     document.querySelectorAll(".pestana").forEach(b => {
       const si = b.dataset.ir === nombre;
       b.setAttribute("aria-selected", si ? "true" : "false");
+      b.tabIndex = si ? 0 : -1;
       if (si) b.classList.remove("novedad");
     });
     try { Config.set({ pestana: nombre }); } catch (e) { /* sin almacenamiento */ }
@@ -51,6 +52,7 @@
     if (main && antes !== nombre && !(opciones && opciones.sinScroll)) main.scrollTop = nombre === "inicio" ? main.scrollHeight : 0;
     if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
     if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
+    if (nombre === "investigar" && antes !== nombre && window.Herramientas && $("detHerramientas") && $("detHerramientas").open) Herramientas.pintar($("invHerramientas"));
   }
   function marcarPestana(nombre) { const b = document.querySelector(`.pestana[data-ir="${nombre}"]`); if (b && pestanaActual() !== nombre) b.classList.add("novedad"); }
   window.RomusUI = { irPestana, pestanaActual, marcarPestana };
@@ -1652,6 +1654,15 @@
 
   function conectarEventos() {
     document.querySelectorAll(".pestana").forEach(b => b.addEventListener("click", () => irPestana(b.dataset.ir)));
+    // Teclado (patrón de pestañas): flechas, Inicio y Fin mueven entre pestañas.
+    const tabs = [...document.querySelectorAll(".pestana")];
+    tabs.forEach((b, k) => b.addEventListener("keydown", (e) => {
+      const ir = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (ir == null) return;
+      e.preventDefault();
+      const t = tabs[(ir + tabs.length) % tabs.length];
+      irPestana(t.dataset.ir); t.focus();
+    }));
     if ($("btnLimpiarChat")) $("btnLimpiarChat").addEventListener("click", () => {
       estado.historial = [];
       $("conversacion").querySelectorAll(".mensaje:not(:first-child)").forEach(m => m.remove());
@@ -1923,6 +1934,8 @@
     conectarEventos();
     irPestana(Config.get().pestana || "inicio", { sinScroll: true });
     if (window.Herramientas) Herramientas.pintar($("invHerramientas"));
+    if (window.Inv && Inv.pintarAyudaNivel) Inv.pintarAyudaNivel();
+    if (window.Herramientas && Herramientas.iconosFijos) Herramientas.iconosFijos();
     // Word sin runtime compartido: el panel visible recoge las acciones de la cinta. Se espera un momento al
     // arrancar: si esta instancia es la que Word abrió solo para un botón, no debe quedarse con la acción.
     const compartido = runtimeCompartido();

@@ -6,7 +6,7 @@
   <title>Romus</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script>/* Word virtual (demo.html): reemplaza Office.js por la simulación */ if (/[?&]demo=1(&|$)/.test(location.search)) document.write('<script src="demo/office-demo.js?v=2"><\/script>');</script>
-  <link rel="stylesheet" href="css/taskpane.css?v=3.9.4">
+  <link rel="stylesheet" href="css/taskpane.css?v=3.10.0">
 </head>
 <body>
   <div id="app">
@@ -48,7 +48,7 @@
       <div class="nucleo-controles">
         <button id="btnMic" class="mic" aria-label="Hablar"><span class="onda"></span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="mic-txt">Hablar</span></button>
         <label class="interruptor pequeno">
-          <input type="checkbox" id="chkManosLibres">
+          <input type="checkbox" id="chkManosLibres" aria-label="Siempre atento">
           <span class="riel"></span>
           <span>Siempre atento</span>
         </label>
@@ -181,6 +181,7 @@
             <option value="teorico">Teórico-documental</option>
           </select>
         </div>
+        <p id="invAyudaNivel" class="inv-ayuda-nivel" aria-live="polite"></p>
         <div class="inv-grandes">
           <button id="btnCrearProyecto" class="inv-grande pro">
             <i>🚀</i><span><b>Crear mi proyecto <em>★ Pro</em></b><small>Desde cero, con el método Kuetz y fuentes reales</small></span>
@@ -530,35 +531,36 @@
     </div>
   </div>
 
-  <script src="js/compat.js?v=3.9.4"></script>
-  <script src="js/config.js?v=3.9.4"></script>
-  <script src="js/voz.js?v=3.9.4"></script>
-  <script src="js/escucha.js?v=3.9.4"></script>
-  <script src="js/orbe.js?v=3.9.4"></script>
-  <script src="js/romus.js?v=3.9.4"></script>
-  <script src="js/ia.js?v=3.9.4"></script>
-  <script src="js/conexion.js?v=3.9.4"></script>
-  <script src="js/documento.js?v=3.9.4"></script>
-  <script src="js/panel.js?v=3.9.4"></script>
-  <script src="js/guia.js?v=3.9.4"></script>
-  <script src="js/teoria.js?v=3.9.4"></script>
-  <script src="js/investigacion.js?v=3.9.4"></script>
-  <script src="js/jurado.js?v=3.9.4"></script>
-  <script src="js/asesor.js?v=3.9.4"></script>
-  <script src="js/comite.js?v=3.9.4"></script>
-  <script src="js/datos.js?v=3.9.4"></script>
-  <script src="js/docx.js?v=3.9.4"></script>
-  <script src="js/formato.js?v=3.9.4"></script>
-  <script src="js/citas.js?v=3.9.4"></script>
-  <script src="js/apa.js?v=3.9.4"></script>
-  <script src="js/instrumentos.js?v=3.9.4"></script>
-  <script src="js/biblioteca.js?v=3.9.4"></script>
-  <script src="js/escritura.js?v=3.9.4"></script>
-  <script src="js/revision.js?v=3.9.4"></script>
-  <script src="js/presentacion.js?v=3.9.4"></script>
-  <script src="vendor/jszip.min.js?v=3.9.4"></script>
-  <script src="js/archivos.js?v=3.9.4"></script>
-  <script src="js/herramientas.js?v=3.9.4"></script>
-  <script src="js/app.js?v=3.9.4"></script>
+  <script src="js/compat.js?v=3.10.0"></script>
+  <script src="js/config.js?v=3.10.0"></script>
+  <script src="js/voz.js?v=3.10.0"></script>
+  <script src="js/escucha.js?v=3.10.0"></script>
+  <script src="js/orbe.js?v=3.10.0"></script>
+  <script src="js/romus.js?v=3.10.0"></script>
+  <script src="js/ia.js?v=3.10.0"></script>
+  <script src="js/conexion.js?v=3.10.0"></script>
+  <script src="js/documento.js?v=3.10.0"></script>
+  <script src="js/panel.js?v=3.10.0"></script>
+  <script src="js/guia.js?v=3.10.0"></script>
+  <script src="js/teoria.js?v=3.10.0"></script>
+  <script src="js/investigacion.js?v=3.10.0"></script>
+  <script src="js/jurado.js?v=3.10.0"></script>
+  <script src="js/asesor.js?v=3.10.0"></script>
+  <script src="js/comite.js?v=3.10.0"></script>
+  <script src="js/datos.js?v=3.10.0"></script>
+  <script src="js/docx.js?v=3.10.0"></script>
+  <script src="js/formato.js?v=3.10.0"></script>
+  <script src="js/citas.js?v=3.10.0"></script>
+  <script src="js/apa.js?v=3.10.0"></script>
+  <script src="js/instrumentos.js?v=3.10.0"></script>
+  <script src="js/biblioteca.js?v=3.10.0"></script>
+  <script src="js/escritura.js?v=3.10.0"></script>
+  <script src="js/revision.js?v=3.10.0"></script>
+  <script src="js/presentacion.js?v=3.10.0"></script>
+  <script src="vendor/jszip.min.js?v=3.10.0"></script>
+  <script src="js/archivos.js?v=3.10.0"></script>
+  <script src="js/avanzado.js?v=3.10.0"></script>
+  <script src="js/herramientas.js?v=3.10.0"></script>
+  <script src="js/app.js?v=3.10.0"></script>
 </body>
 </html>

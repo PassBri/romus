@@ -78,12 +78,40 @@ window.Herramientas = (function () {
     estudiar: '<path d="M3 6.5C5 5 8 5 12 7c4-2 7-2 9-.5V19c-2-1.5-5-1.5-9 .5-4-2-7-2-9-.5z"/><path d="M12 7v12.5"/>',
     cita: '<path d="M5 11h4v6H4v-4c0-3 1-5 4-6M14 11h4v6h-5v-4c0-3 1-5 4-6"/>',
     cronometro: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M18.5 6.5l1.5-1.5"/>',
+    traza: '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><path d="M7 5h4a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3M17 12a3 3 0 0 0-3 3v1a3 3 0 0 1-3 3H7"/>',
+    brecha: '<path d="M3 20h18"/><path d="M5 20v-6M9 20V9M13 20v-3M17 20V6"/><path d="M12 13.5l2-2M14 13.5l-2-2"/>',
+    argumento: '<path d="M5 4h14v4H5zM5 16h14v4H5z"/><path d="M12 8v8M9 12h6"/>',
+    publicar: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M12 17v-7M9 13l3-3 3 3"/>',
+    marco: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 14h18M8 4v16"/><path d="M12 11.5h5"/>',
+    convocatoria: '<path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3"/><path d="M8 12h8M8 15.5h5"/><circle cx="17" cy="16" r="1.2"/>',
+    sesion: '<circle cx="9" cy="8" r="3"/><path d="M3.5 20c.5-3.5 2.6-5.5 5.5-5.5s5 2 5.5 5.5"/><path d="M14 4h7v5h-3l-2 2V9h-2z"/>',
+    brujula: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     ayuda: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><circle cx="12" cy="17.2" r=".6"/>'
   };
 
-  const GRUPOS = { planear: "Planear", fundamentar: "Fundamentar", documentos: "Mis documentos (como ATLAS.ti)", disenar: "Diseñar y recolectar", analizar: "Analizar datos", escribir: "Escribir resultados", apa: "Normas APA 7", entregar: "Entregar y sustentar", aprender: "Aprender", docentes: "Para directores y jurados" };
-  // [grupo, id, nombre, descripción, ícono, acción]
+  /* Íconos de línea para las tarjetas del asesor (antes eran emojis, que cambian entre Windows y Mac). */
+  const DE_EMOJI = { "🚀": "crear", "🗓️": "proyecto", "👥": "comite", "🧑‍🏫": "sesion", "🌱": "tutorial", "💡": "bombillo", "🧱": "estructura", "🔎": "revisor", "🔍": "revisor", "📊": "spss", "📐": "formato", "📝": "observaciones", "🎓": "sustentacion", "🌳": "teoria", "👩‍🏫": "director", "🧰": "etapas", "❓": "guia", "🧭": "brujula", "✍️": "lapiz", "🧾": "referencia", "✅": "existen", "📜": "instrumento", "💬": "preguntadoc", "🏷️": "etiqueta", "📑": "reportedoc", "⇄": "contrastar" };
+  /** <i> con el ícono de línea equivalente al emoji (o el texto tal cual si no hay equivalente). */
+  function icono(e, etiqueta) {
+    const i = document.createElement(etiqueta || "i");
+    const k = DE_EMOJI[e] || (ICO[e] ? e : null);
+    if (k) { i.className = "ico-linea"; i.setAttribute("aria-hidden", "true"); i.innerHTML = `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`; }
+    else i.textContent = e;
+    return i;
+  }
+  /** Cambia los emojis que queden en el HTML fijo (tarjetas grandes) por íconos de línea. */
+  function iconosFijos(raiz) { (raiz || document).querySelectorAll(".inv-grande > i").forEach(i => { const k = DE_EMOJI[i.textContent.trim()]; if (k) i.replaceWith(icono(i.textContent.trim())); }); }
+
+  const GRUPOS = { nivel: "Para tu nivel", planear: "Planear", fundamentar: "Fundamentar", documentos: "Mis documentos (como ATLAS.ti)", disenar: "Diseñar y recolectar", analizar: "Analizar datos", escribir: "Escribir resultados", apa: "Normas APA 7", entregar: "Entregar y sustentar", aprender: "Aprender", docentes: "Para directores y jurados" };
+  // [grupo, id, nombre, descripción, ícono, acción, niveles (opcional: solo se muestra en esos niveles)]
   const LISTA = [
+    ["nivel", "trazabilidad", "Trazabilidad", "Cada objetivo, de la variable o categoría al resultado", "traza", run(() => Avanzado.trazabilidad()), ["maestria", "doctorado"]],
+    ["nivel", "brecha", "Mapa de la brecha", "Tendencias, subtemas y vacíos con obras reales", "brecha", () => Avanzado.brecha(), ["maestria", "doctorado", "posdoctorado"]],
+    ["nivel", "argumento", "Argumento de la tesis", "Tesis central y aporte de cada capítulo", "argumento", run(() => Avanzado.argumento()), ["doctorado", "posdoctorado"]],
+    ["nivel", "publicacion", "Plan de publicación", "Revistas reales de tu tema y artículos posibles", "publicar", () => Avanzado.publicacion(), ["maestria", "doctorado", "posdoctorado"]],
+    ["nivel", "marcologico", "Marco lógico", "Fin, propósito, componentes, indicadores y supuestos", "marco", run(() => Avanzado.marcoLogico()), ["especializacion", "posdoctorado"]],
+    ["nivel", "convocatoria", "Datos y convocatoria", "Plan de gestión de datos, presupuesto y productos", "convocatoria", () => Avanzado.convocatoria(), ["doctorado", "posdoctorado"]],
     ["planear", "ruta", "Etapas de mi tesis", "La ruta según tu nivel y enfoque", "etapas", () => Asesor.rutaTesis()],
     ["planear", "comite", "Comité de asesores", "Asesor, experto, jurado y par revisan y debaten contigo", "comite", run(() => Comite.iniciar())],
     ["planear", "idear", "Idear", "De la idea al problema, la pregunta y los objetivos", "bombillo", pref("Ayúdame a idear un proyecto sobre ", "Escribe o dime tu idea en una frase.")],
@@ -132,7 +160,9 @@ window.Herramientas = (function () {
     ["aprender", "lecturas", "Biblioteca de metodología", "Lee o escucha cada tema del proceso", "lecturas", () => { const u = new URL("biblioteca.html", location.href).href; if (window.Conexion && Conexion.abrirEnlace) Conexion.abrirEnlace(u); else window.open(u, "_blank"); }],
     ["docentes", "director", "Modo director", "Informe de revisión de un estudiante", "director", run(() => Revision.director())]
   ];
-  const TODAS = LISTA.map(([grupo, id, nombre, desc, ico, accion]) => ({ grupo, id, nombre, desc, ico, accion }));
+  const TODAS = LISTA.map(([grupo, id, nombre, desc, ico, accion, niveles]) => ({ grupo, id, nombre, desc, ico, accion, niveles }));
+  /** ¿La herramienta aplica al nivel actual? Las generales aplican a todos. */
+  const delNivel = (t) => !t.niveles || !window.Inv || t.niveles.includes(Inv.nivel().id);
   const porId = (id) => TODAS.find(t => t.id === id);
   function ejecutar(id) { const t = porId(id); if (t) t.accion(); }
   const svg = (ico) => `<svg viewBox="0 0 24 24">${ICO[ico] || ""}</svg>`;
@@ -145,19 +175,42 @@ window.Herramientas = (function () {
     b.onclick = () => ejecutar(t.id);
     return b;
   }
-  /** Pinta la caja de herramientas agrupada en el contenedor. */
+  /** Vista de la caja: «etapa» (principiante: solo lo de tu etapa) o «todas». */
+  function vista() { try { return Config.get().vistaHerramientas || "etapa"; } catch (e) { return "etapa"; } }
+  function grupoEn(cont, titulo, xs) {
+    const grupo = document.createElement("div"); grupo.className = "etapa-grupo";
+    const tit = document.createElement("b"); tit.textContent = titulo; grupo.appendChild(tit);
+    const grid = document.createElement("div"); grid.className = "herramientas-etapa";
+    xs.forEach(t => grid.appendChild(boton(t)));
+    grupo.appendChild(grid); cont.appendChild(grupo);
+  }
+  function cambiarVista(cont, v) { try { Config.set({ vistaHerramientas: v }); } catch (e) { /* sin almacenamiento */ } pintar(cont); }
+  /** Pinta la caja de herramientas. En vista «etapa» muestra solo lo de la etapa actual; en «todas», todo agrupado. */
   function pintar(cont) {
     if (!cont) return;
     cont.innerHTML = "";
-    const sum = document.getElementById("sumHerramientas"); if (sum) sum.textContent = `Todas las herramientas (${TODAS.length})`;
+    const visibles = TODAS.filter(delNivel);
+    const sum = document.getElementById("sumHerramientas");
+    const pie = (texto, v) => { const b = document.createElement("button"); b.className = "enlace-sutil herr-vista"; b.type = "button"; b.textContent = texto; b.onclick = () => cambiarVista(cont, v); cont.appendChild(b); };
+    if (vista() === "etapa" && window.Asesor && Asesor.avance) {
+      if (sum) sum.textContent = "Herramientas para tu etapa";
+      const espera = document.createElement("p"); espera.className = "inv-nota"; espera.textContent = "Buscando las herramientas de tu etapa…"; cont.appendChild(espera);
+      Asesor.avance().then(a => {
+        cont.innerHTML = "";
+        const xs = paraEtapa(a.actual.id);
+        grupoEn(cont, "Tu etapa: " + a.actual.nombre, xs);
+        const nivelXs = visibles.filter(t => t.grupo === "nivel" && !xs.includes(t));
+        if (nivelXs.length) grupoEn(cont, "Para " + Inv.nivel().nombre.toLowerCase(), nivelXs);
+        pie(`Ver todas las herramientas (${visibles.length})`, "todas");
+      }).catch(() => cambiarVista(cont, "todas"));
+      return;
+    }
+    if (sum) sum.textContent = `Todas las herramientas (${visibles.length})`;
     Object.keys(GRUPOS).forEach(g => {
-      const xs = TODAS.filter(t => t.grupo === g); if (!xs.length) return;
-      const grupo = document.createElement("div"); grupo.className = "etapa-grupo";
-      const tit = document.createElement("b"); tit.textContent = GRUPOS[g]; grupo.appendChild(tit);
-      const grid = document.createElement("div"); grid.className = "herramientas-etapa";
-      xs.forEach(t => grid.appendChild(boton(t)));
-      grupo.appendChild(grid); cont.appendChild(grupo);
+      const xs = visibles.filter(t => t.grupo === g); if (!xs.length) return;
+      grupoEn(cont, g === "nivel" ? "Para " + (window.Inv ? Inv.nivel().nombre.toLowerCase() : "tu nivel") : GRUPOS[g], xs);
     });
+    pie("Ver solo las de mi etapa", "etapa");
   }
   /** Herramientas recomendadas para cada etapa del método Kuetz. */
   const POR_ETAPA = {
@@ -170,12 +223,26 @@ window.Herramientas = (function () {
     discusion: ["discusion", "conclusiones", "resumen", "apaformato"],
     sustentacion: ["sustentacion", "diapositivas", "observaciones", "articulo"]
   };
-  function paraEtapa(etapa) { return (POR_ETAPA[etapa] || []).map(porId).filter(Boolean); }
+  /* Herramientas de nivel que se suman a cada etapa (solo si aplican al nivel actual). */
+  const POR_ETAPA_NIVEL = {
+    planteamiento: ["marcologico", "brecha"],
+    fundamentacion: ["brecha"],
+    metodologia: ["trazabilidad", "marcologico", "convocatoria"],
+    campo: ["trazabilidad"],
+    resultados: ["trazabilidad"],
+    discusion: ["argumento"],
+    sustentacion: ["argumento", "publicacion"]
+  };
+  function paraEtapa(etapa) {
+    const base = (POR_ETAPA[etapa] || []).map(porId).filter(Boolean);
+    const extra = (POR_ETAPA_NIVEL[etapa] || []).map(porId).filter(t => t && delNivel(t) && !base.includes(t));
+    return extra.concat(base).slice(0, 6);
+  }
 
   /* ---------- Cinta de opciones de Word ---------- */
   // Funciones de la pestaña «Romus» que no son herramientas de investigación (las define app.js).
   const CINTA_EXTRA = ["Hablar", "ModoVoz", "Burbuja", "Leer", "LeerSel", "Corregir", "Revisar", "Resumir", "Explicar", "Simplificar", "Formal", "Dictar", "Ayuda", "Asesor", "MiProyecto", "Crear"];
   const nombreFuncion = (id) => "romus" + id.charAt(0).toUpperCase() + id.slice(1);
 
-  return { TODAS, GRUPOS, ICO, porId, ejecutar, pintar, boton, paraEtapa, nombreFuncion, CINTA_EXTRA, svg };
+  return { TODAS, GRUPOS, ICO, icono, iconosFijos, delNivel, porId, ejecutar, pintar, boton, paraEtapa, nombreFuncion, CINTA_EXTRA, svg };
 })();
