@@ -41,9 +41,12 @@ Romus lee los resúmenes de las fuentes, no los artículos completos, salvo que 
 
 La biblioteca viaja en el documento y se exporta en RIS a Zotero, Mendeley o EndNote. *Ajustes → Copiar sin claves* da a todo el grupo la misma configuración. Si dos personas editan la biblioteca a la vez, queda la versión más reciente.
 
+## Permiso de uso
+
+Romus tiene todos los derechos reservados. Una institución necesita un permiso escrito del autor para adoptarlo o instalarlo a sus miembros. El uso personal está permitido. Las condiciones están en el archivo `LICENSE` del repositorio.
+
 ## Pendiente
 
-- Licencia de uso: Apache 2.0 elegida; rige cuando se fusione el PR #8.
 - Auditoría de seguridad externa y prueba con lectores de pantalla.
 - Política institucional que fije el modo Tutor y las IA permitidas.
 - Bases con suscripción (Scopus, Web of Science) y PubMed.
