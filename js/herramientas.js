@@ -46,6 +46,7 @@ window.Herramientas = (function () {
     comite: '<circle cx="12" cy="7" r="2.5"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7.5 20c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5M1.5 19c0-2.3 1.5-4 3.5-4 .9 0 1.7.3 2.3.9M22.5 19c0-2.3-1.5-4-3.5-4-.9 0-1.7.3-2.3.9"/>',
     asesor: '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/>',
     proyecto: '<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/>',
+    tallerIdea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><path d="M10 9.5l1.5 1.5 3-3"/>',
     crear: '<path d="M14 4c3 0 6 3 6 6l-7 7-6-6z"/><path d="M7 11l-3 1 2 2M13 17l-1 3-2-2M9 15l-4 4"/><circle cx="15" cy="9" r="1.3"/>',
     // Documento y voz
     hablar: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
@@ -117,6 +118,7 @@ window.Herramientas = (function () {
     ["planear", "comite", "Comité de asesores", "Asesor, experto, jurado y par revisan y debaten contigo", "comite", run(() => Comite.iniciar())],
     ["planear", "informe", "Informe con evidencia", "Informe de avance: cada afirmación con su fragmento del documento", "reportedoc", run(() => Evidencia.informe())],
     ["planear", "voces", "Voces de tu tesis", "Participantes, institución y evaluadores opinan (simulado)", "voces", () => Evidencia.voces()],
+    ["planear", "tallerIdea", "Taller de la idea", "Tu tesis en una frase, comparada con lo publicado y puesta a prueba", "tallerIdea", () => Idea.abrir()],
     ["planear", "idear", "Idear", "De la idea al problema, la pregunta y los objetivos", "bombillo", pref("Ayúdame a idear un proyecto sobre ", "Escribe o dime tu idea en una frase.")],
     ["planear", "estructura", "Estructura", "Los apartados de tu trabajo según el nivel", "estructura", cmd("inserta la estructura")],
     ["planear", "coherencia", "Coherencia", "¿Problema, pregunta, objetivos y método encajan?", "coherencia", cmd("revisa la coherencia")],
@@ -217,8 +219,8 @@ window.Herramientas = (function () {
   }
   /** Herramientas recomendadas para cada etapa del método Kuetz. */
   const POR_ETAPA = {
-    tema: ["ruta", "idear", "literatura", "estructura"],
-    planteamiento: ["coherencia", "pendientes", "sincita", "rubrica"],
+    tema: ["ruta", "idear", "tallerIdea", "literatura", "estructura"],
+    planteamiento: ["tallerIdea", "coherencia", "pendientes", "sincita", "rubrica"],
     fundamentacion: ["docs", "docscontrastar", "docssintesis", "biblioteca"],
     metodologia: ["muestra", "instrumento", "etica", "coherencia"],
     campo: ["validacion", "etica", "spss", "atlas"],
