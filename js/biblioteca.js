@@ -334,7 +334,7 @@ ${doc.texto}`, signal);
       if (b && (b.ficha || b.resumen)) { x.resumen = b.ficha ? `${b.ficha.objetivo}. ${b.ficha.hallazgos}. ${b.ficha.conclusiones || ""}` : b.resumen; return; }
       try {
         const q = x.r.doi ? "https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(x.r.doi) + "?select=display_name,abstract_inverted_index" : "https://api.openalex.org/works?per-page=1&select=display_name,abstract_inverted_index&search=" + encodeURIComponent(x.r.titulo.slice(0, 200));
-        const j = await (await fetch(q)).json();
+        const j = await (await Fuentes.pedir(q)).json();
         const w = j.results ? j.results[0] : j;
         if (w && w.abstract_inverted_index) x.resumen = Inv._resumenDe(w.abstract_inverted_index);
       } catch (e) { /* sin resumen */ }

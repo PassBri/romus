@@ -384,29 +384,37 @@ window.Doc = (function () {
     });
   }
 
+  /** Inserta párrafos. Una línea que empieza por «#», «##» o «###» se vuelve título; lo demás queda como texto normal
+      aunque se inserte junto a un título (Word copia el estilo del párrafo vecino). */
   async function insertarTexto({ posicion, parrafo, texto }) {
-    const lineas = texto.replace(/\r/g, "").split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const lineas = texto.replace(/\r/g, "").split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+      const m = l.match(/^(#{1,3})\s+(.+)$/);
+      return m ? { t: m[2], estilo: ["Heading1", "Heading2", "Heading3"][m[1].length - 1] } : { t: l, estilo: null };
+    });
     if (!lineas.length) return;
     return Word.run(async (ctx) => {
       activarSeguimiento(ctx);
       const body = ctx.document.body;
       const ps = body.paragraphs;
-      ps.load("items");
+      ps.load("items/style");
       await ctx.sync();
       const n = ps.items.length;
       const idx = Math.max(0, Math.min(parrafo == null ? n - 1 : parrafo, n - 1));
+      const vecino = posicion === "inicio_documento" ? ps.items[0] : posicion === "final_documento" ? ps.items[n - 1] : ps.items[idx];
+      const juntoATitulo = vecino && esTitulo(vecino.style);
+      const vestir = (p, l) => { if (l.estilo) p.styleBuiltIn = l.estilo; else if (juntoATitulo || lineas.some(x => x.estilo)) p.styleBuiltIn = "Normal"; return p; };
       if (posicion === "inicio_documento") {
-        for (let k = lineas.length - 1; k >= 0; k--) body.insertParagraph(lineas[k], "Start");
+        for (let k = lineas.length - 1; k >= 0; k--) vestir(body.insertParagraph(lineas[k].t, "Start"), lineas[k]);
       } else if (posicion === "final_documento") {
-        lineas.forEach(l => body.insertParagraph(l, "End"));
+        lineas.forEach(l => vestir(body.insertParagraph(l.t, "End"), l));
       } else if (posicion === "antes_parrafo") {
-        lineas.forEach(l => ps.items[idx].insertParagraph(l, "Before"));
+        lineas.forEach(l => vestir(ps.items[idx].insertParagraph(l.t, "Before"), l));
       } else if (posicion === "en_cursor") {
         const sel = ctx.document.getSelection();
-        sel.insertText(lineas.join("\n"), "End");
+        sel.insertText(lineas.map(l => l.t).join("\n"), "End");
       } else { // despues_parrafo
         let ref = ps.items[idx];
-        lineas.forEach(l => { ref = ref.insertParagraph(l, "After"); });
+        lineas.forEach(l => { ref = vestir(ref.insertParagraph(l.t, "After"), l); });
       }
       await ctx.sync();
     });

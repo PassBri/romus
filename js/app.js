@@ -33,10 +33,12 @@
     e.className = "estado" + (tipo ? " " + tipo : "");
   }
 
-  /* ---------- Pestañas: Inicio · Investigar · Documento ---------- */
-  const PESTANAS = ["inicio", "investigar", "documento"];
+  /* ---------- Pestañas: Conversación (inicio) · Mi proyecto (investigar) ---------- */
+  const PESTANAS = ["inicio", "investigar"];
   function pestanaActual() { return document.body.dataset.pestana || "inicio"; }
   function irPestana(nombre, opciones) {
+    // «documento» era una pestaña: ahora es un bloque plegado de «Mi proyecto».
+    if (nombre === "documento") { irPestana("investigar", opciones); const d = $("detDocumento"); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } return; }
     if (!PESTANAS.includes(nombre)) return;
     const antes = pestanaActual();
     document.body.dataset.pestana = nombre;
@@ -50,7 +52,7 @@
     try { Config.set({ pestana: nombre }); } catch (e) { /* sin almacenamiento */ }
     const main = $("principal");
     if (main && antes !== nombre && !(opciones && opciones.sinScroll)) main.scrollTop = nombre === "inicio" ? main.scrollHeight : 0;
-    if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
+    if (nombre === "investigar" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
     if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
     if (nombre === "investigar" && antes !== nombre && window.Herramientas && $("detHerramientas") && $("detHerramientas").open) Herramientas.pintar($("invHerramientas"));
     if (window.InicioSencillo) InicioSencillo.cerrarHoja();
@@ -176,7 +178,6 @@
   }
 
   let textoOriginalActual = "";
-  function comandoActual() { return textoOriginalActual; }
   function prefijar(t) { const c = $("txtComando"); c.value = t; c.focus(); c.setSelectionRange(t.length, t.length); ajustarAltura(); }
   function responderLocal(texto) { agregarMensaje("ia", texto); hablar(texto); }
 
@@ -629,9 +630,10 @@
 
     agregarMensaje("usuario", texto);
     textoOriginalActual = texto;
-    const inv = window.Inv && Inv.comando(n, texto);
-    if (inv) { await inv(); return; }
+    // Órdenes exactas («lee el documento», «revisa la coherencia»): inmediatas y sin gastar IA. Lo demás lo piensa el agente.
     const local = comandoLocal(n);
+    const inv = !local && window.Inv && (origen === "boton" || !paraAgente(n)) ? Inv.comando(n, texto) : null;
+    if (inv) { await inv(); return; }
     try {
       if (local) { await local(); return; }
       await ejecutarConIA(texto);
@@ -644,6 +646,13 @@
 
   /* ============ Comandos con IA ============ */
 
+  /** ¿Es un pedido para pensar (y no el nombre de una herramienta)? Sin IA conectada, se usan las herramientas de siempre. */
+  function paraAgente(n) {
+    if (Config.faltaClave()) return false;
+    if (/^(cita|nivel|enfoque|modo|abre|muestra|ve a|siguiente|asesor|etapa|crea (mi|un) proyecto|creame|simulacro|reune)\b/.test(n)) return false;
+    return n.split(" ").length > 7 || /^(busca|buscame|encuentra|dame|que|cual|cuales|como|por que|quien|cuando|donde|para que|explica|explicame|diferencia|tipos de|tengo una duda|ayuda|ayudame|compara|resume)\b/.test(n);
+  }
+
   function describirSeleccion(sel, parrafos) {
     if (!sel) return "No hay información de selección.";
     if (sel.hay) {
@@ -654,113 +663,43 @@
     return `No hay texto seleccionado. El cursor está en el párrafo ${sel.ini}${p && p.texto.trim() ? "" : " (vacío)"}.`;
   }
 
+  /** El pedido va al agente: trabaja en varios pasos (js/agente.js) y contesta aquí, con sus fuentes. */
   async function ejecutarConIA(comando) {
     ocupar(true, "Pensando…");
     detenerLectura(false);
     estado.abort = new AbortController();
-    const burbuja = mostrarEscribiendo();
-    let llamadas, mensajeUsuario;
-    let parrafos, sel;
+    const globo = mostrarEscribiendo();
+    const main = $("principal");
+    let r, mensajeUsuario;
     try {
-      [parrafos, sel] = await Promise.all([Doc.leerParrafos(), Doc.leerSeleccion()]);
-      const documento = Doc.construirContexto(parrafos, sel);
+      const [parrafos, sel] = await Promise.all([Doc.leerParrafos(), Doc.leerSeleccion()]);
       const estadoSeleccion = describirSeleccion(sel, parrafos);
-      llamadas = await IA.interpretar({
-        documento, estadoSeleccion, historial: estado.historial, comando, signal: estado.abort.signal
+      mensajeUsuario = `${estadoSeleccion}\n\nPedido del usuario: «${comando}»`;
+      Agente.pintarPasos(globo, []);
+      r = await Agente.resolver({
+        pedido: comando, parrafos, sel, estadoSeleccion, historial: estado.historial, estilo: IA.estiloUsuario(),
+        signal: estado.abort.signal, acciones: { corregir: corregirPorLotes },
+        alPaso: (pasos) => { Agente.pintarPasos(globo, pasos); const p = pasos[pasos.length - 1]; if (p) fijarEstado("Trabajando…", "activo"); if (pestanaActual() === "inicio") main.scrollTop = main.scrollHeight; }
       });
-      burbuja.remove();
-      mensajeUsuario = `${estadoSeleccion}\n\nComando del usuario: «${comando}»`;
     } catch (e) {
-      burbuja.remove();
+      globo.remove();
       throw e;
     }
-
-    const resumenes = [];
-    let lecturaPendiente = null;
-    for (const { nombre, datos } of llamadas) {
-      const r = await ejecutarHerramienta(nombre, datos, sel);
-      if (r && r.resumen) resumenes.push(r.resumen);
-      if (window.Inv && nombre !== "investigacion" && nombre !== "leer_parrafos") Inv.registrar({ responder: "Consulta a la IA", corregir: "Corrección", aplicar_correcciones: "Corrección puntual", buscar_y_reemplazar: "Reemplazo", reescribir_parrafos: "Reescritura", insertar_texto: "Redacción de texto", comentar: "Comentarios", dar_formato: "Formato" }[nombre] || nombre, comando, "modelo");
-      if (r && r.leer) lecturaPendiente = r.leer;
-    }
-    estado.historial.push({ role: "user", content: mensajeUsuario });
-    estado.historial.push({ role: "assistant", content: resumenes.join("\n") || "Hecho." });
+    Agente.pintar(globo, r);
+    $("conversacion").appendChild(globo); // después de los avisos que hayan dejado las correcciones por lotes
+    const plano = Agente.plano(r.texto);
+    if (!/\[F\d/.test(r.texto)) globo.appendChild(Inv.etiqueta("modelo")); // con fuentes, la lista ya lo dice
+    guardarChat({ tipo: "ia", texto: plano, meta: globo.dataset.meta });
+    if (Voz.recordarDicho) Voz.recordarDicho(plano);
+    if (estado.burbuja) enviarBurbuja({ tipo: "texto", quien: "ia", texto: plano });
+    if (pestanaActual() === "inicio") globo.scrollIntoView({ block: "start" }); else marcarPestana("inicio");
+    Inv.registrar(r.cambios ? "Cambios en el documento" : "Consulta a la IA", comando, "modelo");
+    estado.historial.push({ role: "user", content: mensajeUsuario }, { role: "assistant", content: r.texto });
     if (estado.historial.length > 16) estado.historial = estado.historial.slice(-16);
     ocupar(false);
-    if (lecturaPendiente) await leerRango(lecturaPendiente[0], lecturaPendiente[1]);
-  }
-
-  async function ejecutarHerramienta(nombre, d, sel) {
-    switch (nombre) {
-      case "investigacion": {
-        const a = d.accion;
-        if (a === "literatura") await Inv.literatura(d.tema || "");
-        else if (a === "coherencia") await Inv.coherencia(estado.abort && estado.abort.signal);
-        else if (a === "rubrica") await Inv.evaluarRubrica(estado.abort && estado.abort.signal);
-        else if (a === "estructura") await Inv.insertarEstructura();
-        else if (a === "idear") await Inv.idear(d.tema || "", estado.abort && estado.abort.signal);
-        else if (a === "declaracion") await Inv.declaracion();
-        else if (a === "guia") await Inv.preguntar(d.tema || comandoActual(), estado.abort && estado.abort.signal);
-        else if (a === "spss" && window.Datos) await Datos.sintaxis(estado.abort && estado.abort.signal);
-        else if (a === "resultados_apa" && window.Datos) Datos.resultadosAPA();
-        else if (a === "atlas" && window.Datos) await Datos.libroCodigos(estado.abort && estado.abort.signal);
-        else if (a === "resultados_cualitativos" && window.Datos) Datos.resultadosCualitativos();
-        return { resumen: "Modo investigación: " + a + (d.tema ? " (" + d.tema + ")" : "") };
-      }
-      case "responder": {
-        const m = agregarMensaje("ia", d.texto || "");
-        if (window.Inv) m.appendChild(Inv.etiqueta("modelo"));
-        hablar(d.texto);
-        return { resumen: d.texto };
-      }
-      case "corregir": {
-        const alcance = d.alcance === "seleccion" ? "seleccion" : "documento";
-        const r = await corregirPorLotes({ alcance, modo: d.modo || "cambios", nivel: d.nivel || "ortografia", yaOcupado: true });
-        return { resumen: r };
-      }
-      case "aplicar_correcciones": {
-        const lista = d.correcciones || [];
-        const { aplicadas, fallidas } = await Doc.aplicarCorrecciones(lista, "cambios");
-        const msg = d.resumen && aplicadas ? d.resumen : `Apliqué ${aplicadas} ${aplicadas === 1 ? "cambio" : "cambios"}.`;
-        confirmar(msg + (fallidas.length ? ` No pude ubicar ${fallidas.length}.` : ""));
-        return { resumen: msg };
-      }
-      case "buscar_y_reemplazar": {
-        const n = await Doc.buscarYReemplazar(d);
-        const msg = n ? `Reemplacé ${n} ${n === 1 ? "aparición" : "apariciones"} de «${d.buscar}» por «${d.reemplazar}».` : `No encontré «${d.buscar}» en el documento.`;
-        confirmar(msg);
-        return { resumen: msg };
-      }
-      case "reescribir_parrafos": {
-        await Doc.reescribirParrafos(d.parrafo_inicio, d.parrafo_fin, d.texto_nuevo || "");
-        const msg = d.resumen || "Listo, reescribí el texto.";
-        confirmar(msg + (Config.get().controlCambios ? " Puedes revisar el cambio en el documento." : ""));
-        return { resumen: msg };
-      }
-      case "insertar_texto": {
-        await Doc.insertarTexto(d);
-        const msg = d.resumen || "Listo, agregué el texto.";
-        confirmar(msg);
-        return { resumen: msg };
-      }
-      case "comentar": {
-        const { hechos, conComentarios } = await Doc.comentar(d.comentarios || []);
-        const msg = d.resumen || (conComentarios ? `Agregué ${hechos} ${hechos === 1 ? "comentario" : "comentarios"}.` : `Dejé ${hechos} ${hechos === 1 ? "nota" : "notas"} [Romus: …] resaltadas en el texto, porque tu versión de Word no deja que los complementos pongan comentarios. Cuando las atiendas, di «quita las notas de Romus».`);
-        confirmar(msg);
-        return { resumen: msg };
-      }
-      case "dar_formato": {
-        await Doc.darFormato(d);
-        confirmar("Formato aplicado.");
-        return { resumen: "Apliqué el formato pedido." };
-      }
-      case "leer_parrafos": {
-        const fin = d.parrafo_fin == null ? d.parrafo_inicio : d.parrafo_fin;
-        return { resumen: `Leí los párrafos ${d.parrafo_inicio} a ${fin}.`, leer: [d.parrafo_inicio, fin] };
-      }
-      default:
-        return null;
-    }
+    if (r.leer) { await leerRango(r.leer[0], r.leer[1]); return; }
+    hablar(Agente.paraVoz(r.texto));
+    if (r.abrir) Herramientas.ejecutar(r.abrir);
   }
 
   /* ============ Corrección por lotes ============ */
@@ -1334,6 +1273,7 @@
     $("selIdioma").innerHTML = Config.IDIOMAS.map(i => `<option value="${i.id}">${i.nombre}</option>`).join("");
     $("selIdioma").value = c.idioma;
     $("chkLeerRespuestas").checked = c.leerRespuestas;
+    $("inpOpenAlex").value = c.claveOpenAlex || "";
     $("chkControlCambios").checked = c.controlCambios;
     $("chkAutoenviar").checked = c.autoenviarDictado;
     $("chkManosLibres").checked = c.manosLibres;
@@ -1668,6 +1608,13 @@
     } catch (e) { /* nada pendiente */ }
   }
 
+  function conversacionNueva() {
+    if (estado.abort) estado.abort.abort();
+    estado.historial = []; Agente.reiniciar();
+    $("conversacion").querySelectorAll(".mensaje:not(:first-child)").forEach(m => m.remove());
+    try { localStorage.removeItem(CHAT); } catch (e) { /* sin almacenamiento */ }
+  }
+
   function conectarEventos() {
     document.querySelectorAll(".pestana").forEach(b => b.addEventListener("click", () => irPestana(b.dataset.ir)));
     // Teclado (patrón de pestañas): flechas, Inicio y Fin mueven entre pestañas.
@@ -1679,11 +1626,7 @@
       const t = tabs[(ir + tabs.length) % tabs.length];
       irPestana(t.dataset.ir); t.focus();
     }));
-    if ($("btnLimpiarChat")) $("btnLimpiarChat").addEventListener("click", () => {
-      estado.historial = [];
-      $("conversacion").querySelectorAll(".mensaje:not(:first-child)").forEach(m => m.remove());
-      try { localStorage.removeItem(CHAT); } catch (e) { /* sin almacenamiento */ }
-    });
+    if ($("btnLimpiarChat")) $("btnLimpiarChat").addEventListener("click", conversacionNueva);
     $("btnMic").addEventListener("click", alternarMic);
     $("btnModoVoz").addEventListener("click", abrirModoVoz);
     $("btnAbrirBurbuja").addEventListener("click", abrirBurbuja);
@@ -1705,9 +1648,9 @@
       if (b.dataset.prefijo) { const t = $("txtComando"); t.value = b.dataset.prefijo; t.focus(); t.setSelectionRange(t.value.length, t.value.length); ajustarAltura(); return; }
       manejarComando(b.dataset.cmd, "boton");
     }));
-    $("btnAsesor").addEventListener("click", () => Inv.asesor());
     $("btnCrearProyecto").addEventListener("click", () => Asesor.nuevoProyecto());
     $("btnMiProyecto").addEventListener("click", () => Inv._h.ejecutar(Asesor.miProyecto));
+    $("inpOpenAlex").addEventListener("change", (e) => Config.set({ claveOpenAlex: e.target.value.trim() }));
     $("selModoAyuda").addEventListener("change", (e) => Config.set({ modoAyuda: e.target.value }));
     $("inpCodigoPro").addEventListener("input", (e) => {
       const v = e.target.value.trim().toUpperCase();
@@ -1756,7 +1699,7 @@
         $("bvNota").className = res.ok ? (res.aviso ? "aviso-nota" : "ok-nota") : "error-nota";
         if (!res.ok) return;
         $("inpClaveRapida").value = "";
-        agregarMensaje("sistema", `${res.perfil.nombre} conectado. Activa «Siempre atento» y di «Ok Romus, lee el documento».`);
+        agregarMensaje("sistema", `${res.perfil.nombre} conectado. Pregúntame lo que necesites de tu investigación.`);
         hablar("Listo, ya estoy conectado. Dime Ok Romus y lo que necesitas.");
         if (!estado.escuchandoInicial && Config.get().manosLibres && !Voz.escuchando) empezarEscucha();
         return;
@@ -1767,7 +1710,7 @@
       p.apiKey = clave; if (!p.modelo) p.modelo = "gemini-flash-latest";
       Config.guardar(); activarPerfil(p.id);
       if (typeof actualizarChipIA === "function") actualizarChipIA();
-      agregarMensaje("sistema", "Gemini conectado. Activa «Siempre atento» y di «Ok Romus, lee el documento».");
+      agregarMensaje("sistema", "Gemini conectado. Pregúntame lo que necesites de tu investigación.");
       hablar("Listo, ya estoy conectado. Dime Ok Romus y lo que necesitas.");
       if (!estado.escuchandoInicial && Config.get().manosLibres && !Voz.escuchando) empezarEscucha();
     };
@@ -1874,11 +1817,7 @@
     });
     $("btnAceptarTodo").addEventListener("click", () => { cerrarHoja("panelAjustes"); manejarComando("acepta todos los cambios", "boton"); });
     $("btnRechazarTodo").addEventListener("click", () => { cerrarHoja("panelAjustes"); manejarComando("rechaza todos los cambios", "boton"); });
-    $("btnBorrarHistorial").addEventListener("click", () => {
-      estado.historial = [];
-      $("conversacion").querySelectorAll(".mensaje:not(:first-child)").forEach(m => m.remove());
-      cerrarHoja("panelAjustes");
-    });
+    $("btnBorrarHistorial").addEventListener("click", () => { conversacionNueva(); cerrarHoja("panelAjustes"); });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {

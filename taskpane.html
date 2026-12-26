@@ -6,7 +6,7 @@
   <title>Romus</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script>/* Word virtual (demo.html): reemplaza Office.js por la simulación */ if (/[?&]demo=1(&|$)/.test(location.search)) document.write('<script src="demo/office-demo.js?v=2"><\/script>');</script>
-  <link rel="stylesheet" href="css/taskpane.css?v=3.10.0">
+  <link rel="stylesheet" href="css/taskpane.css?v=3.11.0">
 </head>
 <body>
   <div id="app">
@@ -38,27 +38,21 @@
     </header>
 
     <!-- 01 · Núcleo: Romus vivo -->
-    <section class="nucleo" aria-label="Romus">
+    <section class="nucleo" aria-label="Romus" data-estado="reposo">
       <div class="escena">
         <canvas id="orbePanel" class="orbe-panel" title="Romus"></canvas>
       </div>
       <div id="micEtiqueta" class="nucleo-estado">Pulsa para hablar</div>
       <div class="nucleo-info"><span id="roIA">—</span><span class="sep">·</span><span id="roVoz">—</span></div>
-      <div id="transcripcion" class="transcripcion">Prueba: «Ok Romus, corrige la ortografía»</div>
+      <div id="transcripcion" class="transcripcion"></div>
       <div class="nucleo-controles">
         <button id="btnMic" class="mic" aria-label="Hablar"><span class="onda"></span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="mic-txt">Hablar</span></button>
-        <label class="interruptor pequeno">
-          <input type="checkbox" id="chkManosLibres" aria-label="Siempre atento">
-          <span class="riel"></span>
-          <span>Siempre atento</span>
-        </label>
       </div>
     </section>
 
     <nav class="pestanas" role="tablist" aria-label="Secciones">
-      <button class="pestana" role="tab" data-ir="inicio" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Inicio</span></button>
-      <button class="pestana" role="tab" data-ir="investigar" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/></svg><span>Investigar</span></button>
-      <button class="pestana" role="tab" data-ir="documento" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>Documento</span></button>
+      <button class="pestana" role="tab" data-ir="inicio" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg><span>Conversación</span></button>
+      <button class="pestana" role="tab" data-ir="investigar" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/></svg><span>Mi proyecto</span></button>
     </nav>
 
     <main id="principal">
@@ -92,7 +86,7 @@
             <small id="bvNota"></small>
             <button id="btnVerGuia" class="enlace-sutil" type="button">Ver cómo se hace (animación)</button>
             <div id="guiaGemini"></div></li>
-          <li><span>Activa <b>Siempre atento</b> y di <b>«Ok Romus, lee el documento»</b>. ¿Vas a investigar? Abre la pestaña <b>Investigar</b>.</span></li>
+          <li><span>Pregunta con tus palabras. Por ejemplo: <b>«¿Qué se ha investigado sobre mi tema?»</b>.</span></li>
         </ol>
         <div class="bv-pie"><button id="btnIrAjustes" class="enlace-sutil">Usar otra IA (Claude, ChatGPT…)</button><a class="enlace-sutil" href="https://passbri.github.io/romus/tutorial.html" target="_blank" rel="noopener">Ver tutorial</a></div>
       </div>
@@ -121,51 +115,18 @@
         <div class="barra-progreso"><div id="progresoBarra"></div></div>
       </section>
 
-
-
-
-
-
-
-      <!-- ===== Pestaña Inicio ===== -->
-      <!-- Acciones -->
-      <section class="seccion comandos" aria-label="Acciones" data-pestana="inicio">
-        <div class="seccion-cab">Acciones rápidas<span class="seccion-der">o díselas a Romus</span></div>
-        <div class="rapidas">
-          <button class="chip" data-cmd="lee el documento" title="Di: «lee el documento»"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10H4zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Leer</span></button>
-          <button class="chip" data-cmd="corrige la ortografía" title="Di: «corrige esto»"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Corregir</span></button>
-          <button class="chip" data-cmd="revisa con comentarios" title="Di: «revisa con comentarios»"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg><span>Revisar</span></button>
-          <button class="chip" data-cmd="resume el documento en pocas frases" title="Di: «resume el documento»"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h6"/></svg><span>Resumir</span></button>
-          <button class="chip" data-cmd="explícame lo que tengo seleccionado con palabras sencillas" title="Di: «explícame esto»"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Explicar</span></button>
-          <button class="chip" data-cmd="modo dictado" title="Di: «modo dictado»"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 20h14"/></svg><span>Dictar</span></button>
-        </div>
-        <details class="inv-mas">
-          <summary>Más acciones</summary>
-          <div class="rapidas">
-            <button class="chip" data-cmd="lee la selección" title="Di: «lee esto»"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10H4zM15 9a4 4 0 0 1 0 6"/><path d="M19 4v4M17 6h4"/></svg><span>Leer selección</span></button>
-            <button class="chip" data-cmd="reescribe la selección con un lenguaje más sencillo" title="Di: «hazlo más sencillo»"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>Simplificar</span></button>
-            <button class="chip" data-cmd="reescribe la selección con un tono más formal y académico" title="Di: «hazlo más formal»"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5zM7 11.5V16c3 2 7 2 10 0v-4.5"/></svg><span>Más formal</span></button>
-            <button class="chip" data-cmd="modo voz" title="Di: «modo voz»"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="3.2"/></svg><span>Modo voz</span></button>
-          </div>
-        </details>
-      </section>
       <!-- Conversación -->
       <section class="seccion registro" aria-label="Conversación" data-pestana="inicio">
-        <div class="seccion-cab">Conversación<button id="btnLimpiarChat" class="seccion-der enlace-sutil" title="Borrar la conversación">Limpiar</button></div>
+        <div class="seccion-cab"><button id="btnLimpiarChat" class="seccion-der enlace-sutil" title="Borrar esta conversación y empezar otra">Conversación nueva</button></div>
         <section id="conversacion" class="conversacion" aria-live="polite">
-          <div class="mensaje sistema" data-meta="Romus">Di «Ok Romus» y lo que necesitas: «léeme el segundo párrafo», «corrige esto», «pon el título en negrita» o «¿de qué trata el documento?».</div>
+          <div class="mensaje sistema" data-meta="Romus">Pregúntame lo que necesites de tu investigación.</div>
         </section>
       </section>
 
-      <!-- ===== Pestaña Investigar ===== -->
+      <!-- ===== Mi proyecto ===== -->
       <section class="seccion investigacion" aria-label="Investigación" data-pestana="investigar">
         <div id="invResultado" class="inv-resultado oculto" aria-live="polite"></div>
-        <div class="seccion-cab">Tu investigación<span class="seccion-der">método Kuetz</span></div>
-        <div id="invHoy" class="tesis-hoy oculto" aria-live="polite"></div>
-        <button id="btnAsesor" class="asesor-boton" data-asesor="1">
-          <svg viewBox="0 0 24 24"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg>
-          <span><b>Asesor de investigación</b><small>¿No sabes por dónde empezar? Toca aquí o di «Ok Romus, asesor».</small></span>
-        </button>
+                <div id="invHoy" class="tesis-hoy oculto" aria-live="polite"></div>
         <details id="invPerfil" class="inv-perfil">
           <summary><span id="invPerfilTxt">Tu perfil</span><span class="inv-perfil-cambiar">Cambiar</span></summary>
         <div class="inv-selectores">
@@ -195,16 +156,8 @@
             <i>🚀</i><span><b>Crear mi proyecto <em>★ Pro</em></b><small>Desde cero, con el método Kuetz y fuentes reales</small></span>
           </button>
           <button id="btnMiProyecto" class="inv-grande">
-            <i>🗓️</i><span><b>Mi proyecto</b><small>Avance, cronograma y sesiones de asesoría</small></span>
+            <i>🗓️</i><span><b>Plan y avance</b><small>Avance, cronograma y sesiones de asesoría</small></span>
           </button>
-        </div>
-        <div class="rapidas">
-          <button class="chip" data-prefijo="Ayúdame a idear un proyecto sobre " title="Di: «ayúdame a idear un proyecto sobre…»"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span>Idear</span></button>
-          <button class="chip" data-cmd="reúne al comité" title="Di: «reúne al comité»: asesor, experto, jurado y par revisan tu trabajo y debaten contigo"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="2.5"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7.5 20c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5M1.5 19c0-2.3 1.5-4 3.5-4 .9 0 1.7.3 2.3.9M22.5 19c0-2.3-1.5-4-3.5-4-.9 0-1.7.3-2.3.9"/></svg><span>Comité</span></button>
-          <button class="chip" data-prefijo="Busca literatura sobre " title="Di: «busca literatura sobre…»: fuentes reales de OpenAlex, también en español"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h4"/></svg><span>Literatura</span></button>
-          <button class="chip" data-cmd="revisa la coherencia" title="Di: «revisa la coherencia»"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6.5 10.5l4-3M13.5 7.5l4 3M17.5 13.5l-4 3M10.5 16.5l-4-3"/></svg><span>Coherencia</span></button>
-          <button class="chip" data-cmd="asesor apa" title="Asesor y revisor de normas APA 7: citas, referencias, formato. Di: «asesor APA»"><svg viewBox="0 0 24 24"><path d="M4 20L9.5 5h1L16 20M6.2 14.5h7.6"/><path d="M17 5h3.5l-2.5 5"/></svg><span>APA 7</span></button>
-          <button class="chip" data-cmd="simulacro de sustentación" title="Di: «simulacro de sustentación»: Romus hace de jurado y evalúa tus respuestas orales"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 11h3M18 11h3M4.5 7.5l2 1M19.5 7.5l-2 1"/></svg><span>Sustentación</span></button>
         </div>
         <details class="inv-mas" id="detHerramientas">
           <summary id="sumHerramientas">Todas las herramientas</summary>
@@ -212,10 +165,9 @@
         </details>
       </section>
 
-      <!-- ===== Pestaña Documento ===== -->
-      <!-- Documento -->
-      <section class="seccion telemetria" aria-label="Documento" data-pestana="documento">
-        <div class="seccion-cab">Documento<button id="btnRefrescar" class="seccion-der enlace-sutil" title="Actualizar">Actualizar</button></div>
+      <details id="detDocumento" class="seccion telemetria" data-pestana="investigar">
+        <summary class="seccion-cab">Datos del documento</summary>
+        <button id="btnRefrescar" class="enlace-sutil" title="Volver a contar">Actualizar</button>
         <div class="metricas">
           <div class="metrica"><b id="mPalabras">—</b><span>palabras</span></div>
           <div class="metrica"><b id="mEscucha">—</b><span>min escucha</span></div>
@@ -226,35 +178,10 @@
           <div class="leg-cab"><span>Legibilidad</span><b id="mLegTexto">—</b></div>
           <div class="leg-barra"><i id="mLegRelleno"></i><em id="mLegMarca"></em></div>
         </div>
-      </section>
-      
-      <section class="seccion mapa" aria-label="Mapa del documento" data-pestana="documento">
-        <div class="seccion-cab">Estructura<span class="seccion-der" id="mapaSeccion">—</span></div>
-        <div id="mapaDoc" class="mapa-doc"></div>
-        <div id="mapaTip" class="mapa-tip">Toca una barra para ir a ese párrafo</div>
-      </section>
-      
-      <details id="tarjetaVoz" class="seccion tarjeta-voz" data-pestana="documento" open>
-        <summary class="seccion-cab">Voz de lectura<span id="resumenVoz" class="seccion-der resumen-voz"></span></summary>
-        <div class="voz-cuerpo">
-          <div class="con-boton">
-            <select id="selVoz" aria-label="Voz"></select>
-            <button id="btnProbarVoz" class="icono borde" type="button" title="Escuchar muestra" aria-label="Probar voz">
-              <svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>
-            </button>
-          </div>
-          <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo de voz"></div>
-          <label class="deslizador">
-            <span class="deslizador-cab"><span>Velocidad</span><b id="velAjuste">1.00×</b></span>
-            <input type="range" id="rngVelocidad" min="0.5" max="2" step="0.05">
-            <span class="marcas"><span>Lenta</span><span class="centro" style="left:33.3%">Normal</span><span>Rápida</span></span>
-          </label>
-          <label class="deslizador">
-            <span class="deslizador-cab"><span>Tono</span><b id="tonoValor">Normal</b></span>
-            <input type="range" id="rngTono" min="0.5" max="1.5" step="0.05">
-            <span class="marcas"><span>Grave</span><span class="centro" style="left:50%">Normal</span><span>Agudo</span></span>
-          </label>
-          <p class="nota" id="notaVoz">Los cambios se aplican al instante, incluso mientras lee.</p>
+        <div class="mapa">
+          <div class="seccion-cab">Estructura<span class="seccion-der" id="mapaSeccion">—</span></div>
+          <div id="mapaDoc" class="mapa-doc"></div>
+          <div id="mapaTip" class="mapa-tip">Toca una barra para ir a ese párrafo</div>
         </div>
       </details>
     </main>
@@ -267,7 +194,7 @@
       </div>
       <div id="avisoDictado" class="aviso-dictado oculto"></div>
       <div class="caja">
-                <textarea id="txtComando" rows="1" placeholder="Escribe o di «Ok Romus»…"></textarea>
+                <textarea id="txtComando" rows="1" placeholder="Pregunta o pide…" aria-label="Tu mensaje para Romus"></textarea>
         <button id="btnMicMini" class="mic-mini" aria-label="Hablar" title="Hablar (Ctrl + Espacio)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
         <button id="btnEnviar" class="enviar" aria-label="Enviar" title="Enviar (Enter)">
           <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -382,6 +309,10 @@
         <p id="notaRespaldo" class="nota"></p>
 
         <h3>Asesor de investigación</h3>
+        <label class="campo">Clave gratuita de OpenAlex (opcional)
+          <input id="inpOpenAlex" type="password" placeholder="Pega aquí tu clave" autocomplete="off" spellcheck="false">
+          <small>Romus busca literatura sin clave. Con una, gratis en openalex.org, tienes diez veces más búsquedas al día.</small>
+        </label>
         <label class="campo">Cómo te ayuda Romus en tu proyecto
           <select id="selModoAyuda">
             <option value="tutor">Tutor: te guía y te pregunta, sin redactar por ti (recomendado para aprender)</option>
@@ -419,6 +350,29 @@
         </label>
 
         <h3>Voz</h3>
+        <label class="interruptor"><input type="checkbox" id="chkManosLibres"><span class="riel"></span><span>Siempre atento: Romus escucha y responde cuando dices «Ok Romus»</span></label>
+        <div id="tarjetaVoz" class="tarjeta-voz"><p class="nota">Voz de lectura: <span id="resumenVoz"></span></p>
+        <div class="voz-cuerpo">
+          <div class="con-boton">
+            <select id="selVoz" aria-label="Voz"></select>
+            <button id="btnProbarVoz" class="icono borde" type="button" title="Escuchar muestra" aria-label="Probar voz">
+              <svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>
+            </button>
+          </div>
+          <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo de voz"></div>
+          <label class="deslizador">
+            <span class="deslizador-cab"><span>Velocidad</span><b id="velAjuste">1.00×</b></span>
+            <input type="range" id="rngVelocidad" min="0.5" max="2" step="0.05">
+            <span class="marcas"><span>Lenta</span><span class="centro" style="left:33.3%">Normal</span><span>Rápida</span></span>
+          </label>
+          <label class="deslizador">
+            <span class="deslizador-cab"><span>Tono</span><b id="tonoValor">Normal</b></span>
+            <input type="range" id="rngTono" min="0.5" max="1.5" step="0.05">
+            <span class="marcas"><span>Grave</span><span class="centro" style="left:50%">Normal</span><span>Agudo</span></span>
+          </label>
+          <p class="nota" id="notaVoz">Los cambios se aplican al instante, incluso mientras lee.</p>
+        </div>
+        </div>
         <label class="campo">Idioma del micrófono
           <select id="selIdioma"></select>
         </label>
@@ -434,7 +388,6 @@
           <span class="bv-fila"><input id="inpOidoAj" class="ajuste" placeholder="AIza… o AQ.…" spellcheck="false" autocomplete="off"><button id="btnOidoAj" class="boton secundario" type="button">Conectar oído</button></span>
         </label>
         <p class="nota" id="notaOidoAj">La IA que escribe no cambia: esta clave solo se usa para transcribir tu voz.</p>
-        <p class="nota">La voz, el estilo, el tono y la velocidad se cambian en el panel principal, en la tarjeta «Voz de lectura».</p>
         <label class="interruptor"><input type="checkbox" id="chkPalabraActivacion"><span class="riel"></span><span>Cuando escucha siempre, esperar «Ok Romus» antes de cada orden (recomendado)</span></label>
         <label class="interruptor"><input type="checkbox" id="chkLeerRespuestas"><span class="riel"></span><span>Leer las respuestas en voz alta</span></label>
         <label class="interruptor"><input type="checkbox" id="chkAutoenviar"><span class="riel"></span><span>Enviar solo al dictar con el teclado de voz del sistema</span></label>
@@ -448,7 +401,7 @@
         <div class="fila">
           <button id="btnBorrarHistorial" class="boton secundario">Borrar conversación</button>
         </div>
-        <p class="nota">Romus para Word v3.1 · Los textos se envían a la IA que elijas solo cuando das un comando que la usa.</p>
+        <p class="nota">Romus para Word v3.11 · Los textos se envían a la IA que elijas solo cuando das un comando que la usa.</p>
       </div>
     </div>
 
@@ -465,6 +418,14 @@
           <li><i style="background:var(--magenta)"></i>Magenta: te escucha</li>
           <li><i style="background:var(--oro)"></i>Dorado: está pensando</li>
           <li><i style="background:var(--cian)"></i>Cian: te está hablando</li>
+        </ul>
+        <h3>Pídelo con tus palabras</h3>
+        <p>Romus busca, lee, comprueba y escribe en varios pasos. Solo cita fuentes reales y te muestra cuáles usó.</p>
+        <ul>
+          <li>«¿Qué se ha investigado sobre el juego cooperativo en primaria y qué falta?»</li>
+          <li>«Lee mi planteamiento y dime qué le falta»</li>
+          <li>«Busca dos fuentes que apoyen este párrafo y cítalas»</li>
+          <li>«¿Mis referencias existen y coinciden con mis citas?»</li>
         </ul>
         <h3>Lectura (sin IA, inmediato)</h3>
         <ul>
@@ -539,40 +500,42 @@
     </div>
   </div>
 
-  <script src="js/compat.js?v=3.10.0"></script>
-  <script src="js/config.js?v=3.10.0"></script>
-  <script src="js/voz.js?v=3.10.0"></script>
-  <script src="js/escucha.js?v=3.10.0"></script>
-  <script src="js/orbe.js?v=3.10.0"></script>
-  <script src="js/romus.js?v=3.10.0"></script>
-  <script src="js/ia.js?v=3.10.0"></script>
-  <script src="js/conexion.js?v=3.10.0"></script>
-  <script src="js/documento.js?v=3.10.0"></script>
-  <script src="js/panel.js?v=3.10.0"></script>
-  <script src="js/guia.js?v=3.10.0"></script>
-  <script src="js/teoria.js?v=3.10.0"></script>
-  <script src="js/investigacion.js?v=3.10.0"></script>
-  <script src="js/jurado.js?v=3.10.0"></script>
-  <script src="js/asesor.js?v=3.10.0"></script>
-  <script src="js/comite.js?v=3.10.0"></script>
-  <script src="js/datos.js?v=3.10.0"></script>
-  <script src="js/docx.js?v=3.10.0"></script>
-  <script src="js/formato.js?v=3.10.0"></script>
-  <script src="js/citas.js?v=3.10.0"></script>
-  <script src="js/apa.js?v=3.10.0"></script>
-  <script src="js/instrumentos.js?v=3.10.0"></script>
-  <script src="js/biblioteca.js?v=3.10.0"></script>
-  <script src="js/escritura.js?v=3.10.0"></script>
-  <script src="js/revision.js?v=3.10.0"></script>
-  <script src="js/presentacion.js?v=3.10.0"></script>
-  <script src="vendor/jszip.min.js?v=3.10.0"></script>
-  <script src="js/archivos.js?v=3.10.0"></script>
-  <script src="js/avanzado.js?v=3.10.0"></script>
-  <script src="js/evidencia.js?v=3.10.0"></script>
-  <script src="js/idea.js?v=3.10.0"></script>
-  <script src="js/reporte.js?v=3.10.0"></script>
-  <script src="js/herramientas.js?v=3.10.0"></script>
-  <script src="js/inicio.js?v=3.10.0"></script>
-  <script src="js/app.js?v=3.10.0"></script>
+  <script src="js/compat.js?v=3.11.0"></script>
+  <script src="js/config.js?v=3.11.0"></script>
+  <script src="js/voz.js?v=3.11.0"></script>
+  <script src="js/escucha.js?v=3.11.0"></script>
+  <script src="js/orbe.js?v=3.11.0"></script>
+  <script src="js/romus.js?v=3.11.0"></script>
+  <script src="js/ia.js?v=3.11.0"></script>
+  <script src="js/conexion.js?v=3.11.0"></script>
+  <script src="js/documento.js?v=3.11.0"></script>
+  <script src="js/panel.js?v=3.11.0"></script>
+  <script src="js/guia.js?v=3.11.0"></script>
+  <script src="js/teoria.js?v=3.11.0"></script>
+  <script src="js/fuentes.js?v=3.11.0"></script>
+  <script src="js/investigacion.js?v=3.11.0"></script>
+  <script src="js/jurado.js?v=3.11.0"></script>
+  <script src="js/asesor.js?v=3.11.0"></script>
+  <script src="js/comite.js?v=3.11.0"></script>
+  <script src="js/datos.js?v=3.11.0"></script>
+  <script src="js/docx.js?v=3.11.0"></script>
+  <script src="js/formato.js?v=3.11.0"></script>
+  <script src="js/citas.js?v=3.11.0"></script>
+  <script src="js/apa.js?v=3.11.0"></script>
+  <script src="js/instrumentos.js?v=3.11.0"></script>
+  <script src="js/biblioteca.js?v=3.11.0"></script>
+  <script src="js/escritura.js?v=3.11.0"></script>
+  <script src="js/revision.js?v=3.11.0"></script>
+  <script src="js/presentacion.js?v=3.11.0"></script>
+  <script src="vendor/jszip.min.js?v=3.11.0"></script>
+  <script src="js/archivos.js?v=3.11.0"></script>
+  <script src="js/avanzado.js?v=3.11.0"></script>
+  <script src="js/evidencia.js?v=3.11.0"></script>
+  <script src="js/idea.js?v=3.11.0"></script>
+  <script src="js/reporte.js?v=3.11.0"></script>
+  <script src="js/herramientas.js?v=3.11.0"></script>
+  <script src="js/agente.js?v=3.11.0"></script>
+  <script src="js/inicio.js?v=3.11.0"></script>
+  <script src="js/app.js?v=3.11.0"></script>
 </body>
 </html>

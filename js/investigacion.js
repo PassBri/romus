@@ -374,11 +374,11 @@ ${politica()}`;
     if (window.RomusUI) RomusUI.irPestana("investigar", { sinScroll: true });
     const caja = $("invResultado");
     caja.innerHTML = "";
-    // El resultado ocupa la pestaña como una pantalla propia; «← Investigar» vuelve a donde estabas.
+    // El resultado ocupa la pestaña como una pantalla propia; «← Mi proyecto» vuelve a donde estabas.
     const seccion = caja.closest(".investigacion");
     const cab = document.createElement("div");
     cab.className = "inv-cab";
-    const x = document.createElement("button"); x.className = "inv-volver"; x.type = "button"; x.textContent = "← Investigar"; x.setAttribute("aria-label", "Volver a Investigar");
+    const x = document.createElement("button"); x.className = "inv-volver"; x.type = "button"; x.textContent = "← Mi proyecto"; x.setAttribute("aria-label", "Volver a Mi proyecto");
     x.onclick = () => { caja.innerHTML = ""; caja.classList.add("oculto"); if (seccion) seccion.classList.remove("con-resultado"); const v = $("btnAsesor"); if (v) v.focus(); };
     const h = document.createElement("h2"); h.className = "inv-titulo"; h.textContent = titulo; h.tabIndex = -1;
     cab.append(x, h);
@@ -737,7 +737,7 @@ ${politica()}`;
     else if (autores.length === 1) cita = `(${autores[0].apellido}, ${anio})`;
     else if (autores.length === 2) cita = `(${autores[0].apellido} y ${autores[1].apellido}, ${anio})`;
     else cita = `(${autores[0].apellido} et al., ${anio})`;
-    return { texto, cita, fuente, cursiva, titulo, anio, doi: w.doi || "", citas: w.cited_by_count || 0, abierto: !!(w.open_access && w.open_access.is_oa), autores: autores.map(a => a.apellido) };
+    return { texto, cita, fuente, cursiva, titulo, anio, doi: w.doi || "", citas: w.cited_by_count || 0, abierto: !!(w.open_access && w.open_access.is_oa), autores: autores.map(a => a.apellido), retractada: !!w.is_retracted };
   }
 
   /** OpenAlex guarda el resumen como índice invertido: lo reconstruye. */
@@ -748,15 +748,7 @@ ${politica()}`;
     return pal.filter(Boolean).join(" ");
   }
   async function buscarOpenAlex(consulta, recientes, espanol) {
-    const params = new URLSearchParams({
-      search: consulta, "per-page": "8",
-      select: "id,doi,display_name,publication_year,authorships,primary_location,biblio,cited_by_count,open_access,type,abstract_inverted_index,language"
-    });
-    params.set("filter", "type:article|review|book-chapter|book|dissertation" + (recientes ? ",from_publication_date:" + (new Date().getFullYear() - 8) + "-01-01" : "") + (espanol ? ",language:es" : ""));
-    const r = await fetch("https://api.openalex.org/works?" + params.toString());
-    if (!r.ok) throw new Error("No pude consultar OpenAlex (" + r.status + "). Revisa tu conexión.");
-    const j = await r.json();
-    return (j.results || []).filter(w => w.display_name && (w.authorships || []).length);
+    return (await Fuentes.buscar(consulta, { desde: recientes ? new Date().getFullYear() - 8 : null, espanol })).obras;
   }
 
   async function literatura(tema, opciones) {
@@ -788,6 +780,7 @@ ${politica()}`;
     ultimos.forEach((w, k) => {
       const li = el("li");
       li.appendChild(el("div", "inv-lit-titulo", w.titulo));
+      if (w.retractada) li.appendChild(el("div", "ag-retractada", "Retractada: no la cites como evidencia"));
       li.appendChild(el("div", "inv-lit-meta", `${w.autores.slice(0, 3).join(", ")}${w.autores.length > 3 ? " et al." : ""} · ${w.anio}${w.fuente ? " · " + w.fuente : ""} · ${w.citas} citas${w.abierto ? " · acceso abierto" : ""}`));
       const acc = el("div", "inv-acciones");
       const bC = el("button", "boton secundario", "Citar " + (k + 1));
@@ -810,7 +803,7 @@ ${politica()}`;
     return citarObra(w, true);
   }
   /** Agrega la referencia APA de una obra (de apa()) a la lista, en orden alfabético; con enCursor, también la cita. */
-  async function citarObra(w, enCursor) {
+  async function citarObra(w, enCursor, enSilencio) {
     await Word.run(async (ctx) => {
       const body = ctx.document.body;
       // 1) Cita en el cursor
@@ -851,6 +844,7 @@ ${politica()}`;
       await ctx.sync();
     });
     registrar("Cita insertada", w.cita + " " + w.titulo, "fuente");
+    if (enSilencio) return;
     const m = ui.agregarMensaje("accion", `Cité ${w.cita} y agregué la referencia en APA 7.`);
     m.appendChild(etiqueta("fuente"));
     ui.hablar(`Listo, cité ${w.cita}.`);

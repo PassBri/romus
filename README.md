@@ -13,7 +13,7 @@ Di «Ok Romus» y trabaja tu documento hablando: leer, corregir, redactar, dar f
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.9.3-185abd" alt="versión 3.9.3">
+  <img src="https://img.shields.io/badge/versión-3.11.0-185abd" alt="versión 3.11.0">
   <img src="https://img.shields.io/badge/Word-web%20·%20Windows%20·%20Mac-2b579a" alt="Word web, Windows y Mac">
   <img src="https://img.shields.io/badge/IA-Claude%20·%20GPT%20·%20Gemini%20·%20local-c239b3" alt="IA compatible">
   <img src="https://img.shields.io/badge/idioma-español-ffc43c" alt="Español">
@@ -58,7 +58,19 @@ Romus es un complemento (add-in) de Microsoft Word que convierte el procesador d
 
 Romus nace como proyecto personal de Brian Gonzalo Suárez Acevedo, docente. Lo creó para que leer, revisar y escribir documentos sea más accesible y rápido. Desde la versión 2.3 integra el **método Kuetz**: un asesor metodológico que acompaña proyectos de investigación y tesis dentro de Word.
 
-<p align="center"><img src="assets/capturas/panel.png" width="720" alt="Panel de Romus: pestañas Inicio, Investigar y Documento, en modo claro y oscuro"></p>
+<p align="center"><img src="assets/capturas/panel.png" width="720" alt="Panel de Romus: respuesta con fuentes reales, en modo claro y oscuro"></p>
+
+## Pregunta y Romus investiga
+
+Escribe lo que necesitas con tus palabras. Romus **busca, lee, compara, comprueba y escribe** en varios pasos, y te muestra cuáles hizo y qué fuentes usó. Por ejemplo: «¿Los juegos cooperativos mejoran la convivencia y qué falta por estudiar?», «busca dos fuentes que apoyen este párrafo y cítalas» o «¿mis referencias existen?».
+
+Lo que revisa el programa, sin depender de la IA:
+- **Citas**: la IA señala una fuente real y Romus escribe la cita APA 7 y la referencia. No inserta en Word citas sin fuente, y en el chat avisa si alguna queda sin comprobar.
+- **Cifras**: no escribe en Word porcentajes ni estadísticos que no estén en tu documento, una fuente o un cálculo.
+- **Fuentes retractadas**: las avisa y no las cita en tu documento.
+- **Modo Tutor**: no redacta apartados de la tesis por ti.
+
+Romus lee los **resúmenes** de las fuentes, no los artículos completos, salvo que cargues el PDF en *Mis documentos*. Lee la fuente antes de citarla.
 
 ## Lo que puede hacer
 
@@ -90,7 +102,7 @@ Romus nace como proyecto personal de Brian Gonzalo Suárez Acevedo, docente. Lo 
 | **Formar pensamiento crítico** | Matriz de coherencia, rúbrica por nivel y preguntas socráticas sobre tu propio trabajo. |
 | **Dar autonomía** | **Modo Tutor**, activado por defecto: Romus te guía y te pregunta en lugar de redactar por ti. Si prefieres que proponga textos, en *Ajustes → Asesor de investigación* elige **Coautor**. |
 
-**Para empezar**, abre la pestaña **Investigar** y toca **Asesor de investigación** o di «Ok Romus, asesor» (también vale «no sé por dónde empezar»). Romus te pregunta dónde estás y te lleva al paso siguiente: no sé nada · tengo una idea · quiero empezar el documento · tengo un borrador · voy a sustentar · quiero construir teoría.
+**Para empezar**, escribe tu pregunta en **Conversación** o di «Ok Romus, asesor» (también vale «no sé por dónde empezar»). Romus te pregunta dónde estás y te lleva al paso siguiente: no sé nada · tengo una idea · quiero empezar el documento · tengo un borrador · voy a sustentar · quiero construir teoría.
 
 <p align="center"><img src="assets/capturas/asesor.png" width="900" alt="Asesor de investigación, explicación en palabras sencillas y sección Teoría"></p>
 
@@ -117,7 +129,7 @@ Donde más se atascan los tesistas es entre los datos y el capítulo de resultad
 | **Antes de analizar** | **Sintaxis de SPSS** (.sps) generada desde tu operacionalización e hipótesis: etiquetas de variables y valores, datos perdidos, nivel de medición, puntajes de escalas, alfa de Cronbach, normalidad y **una prueba por hipótesis** (t, ANOVA, correlación, chi cuadrado, regresión…) con su alternativa no paramétrica. También inserta el **plan de análisis** redactado y una **plantilla de datos** en Excel. | **Libro de códigos** desde tus categorías y objetivos, en **Excel con el formato de importación de ATLAS.ti** («Categoría: código», comentario y grupo) y en **QDC** (REFI-QDA), que también abren NVivo y MAXQDA. |
 | **Después de analizar** | Pega las tablas de la salida y Romus **redacta los resultados en APA 7**: *t*(58) = 2,41; *p* = ,019. **Comprueba que cada número exista en tu salida** y te marca los que no. | Pega el informe de códigos y citas, y Romus **redacta los hallazgos por categoría**, comprobando que **cada cita sea literal**. |
 
-Toca **SPSS** o **ATLAS.ti** en *Investigar → Más herramientas*, o di «Ok Romus, genera la sintaxis de SPSS», «redacta los resultados en APA» o «libro de códigos para ATLAS.ti». ¿No tienes SPSS? La sintaxis funciona igual en **PSPP**, que es gratuito. Puedes elegir decimales con coma o con punto. Romus no sube tus bases de datos: trabaja con tu documento y con lo que pegas.
+Toca **SPSS** o **ATLAS.ti** en el botón **+**, o di «Ok Romus, genera la sintaxis de SPSS», «redacta los resultados en APA» o «libro de códigos para ATLAS.ti». ¿No tienes SPSS? La sintaxis funciona igual en **PSPP**, que es gratuito. Puedes elegir decimales con coma o con punto. Romus no sube tus bases de datos: trabaja con tu documento y con lo que pegas.
 
 <p align="center"><img src="assets/capturas/datos.png" width="760" alt="Resultados en APA desde SPSS con números verificados y hallazgos cualitativos desde ATLAS.ti con citas verificadas"></p>
 
@@ -384,6 +396,12 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 - **Voces de tu tesis**: Romus identifica a quiénes toca tu investigación (participantes, docentes, familias, institución, jurado, financiador en posdoctorado) y les hace tu pregunta. Responden desde su lugar para que anticipes objeciones; siempre se marca como simulación, no como datos. Con un toque llevas sus objeciones al Comité de asesores.
 - **Tesis largas sin títulos**: si una sección es muy larga o el documento no tiene títulos, Romus la parte en bloques y lee también su parte media, no solo el comienzo y el cierre.
 - Ideas inspiradas en el motor de informes de [MiroFish](https://github.com/666ghj/MiroFish) (licencia AGPL-3.0); no se copió su código: se reescribieron para Romus.
+
+### v3.11 · Romus investiga contigo
+- **Agente de investigación**: el chat trabaja en varios pasos y contesta con lo que encontró, con citas que se pueden tocar para ver la fuente.
+- **Una sola conversación**: dos vistas (Conversación y Mi proyecto), tres sugerencias y un botón «+» con lo esencial. Las demás herramientas siguen en el buscador. La voz de lectura y «Siempre atento» están en Ajustes.
+- **Fuentes**: detecta retractaciones y sigue con Crossref si OpenAlex no responde.
+- **Claude actual**: compatible con los modelos que ya no aceptan herramientas forzadas.
 
 ### Próxima versión · Un asesor que piensa como asesor
 - **Lee tu tesis completa**: en documentos largos, Romus lee por capítulos y te dice qué apartados leyó solo en parte.

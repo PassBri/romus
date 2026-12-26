@@ -213,8 +213,10 @@ ${doc.texto}`);
       const re = /([A-ZÁÉÍÓÚÑ][\wáéíóúñü'-]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñü'-]+)?(?:\s+(?:y|&)\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñü'-]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñü'-]+)?|\s+et al\.)?)\s+\(((?:1[89]|20)\d{2}[a-z]?)(?:,\s*pp?\.\s*[\d-]+)?\)/g;
       let m;
       while ((m = re.exec(t))) {
-        if (/^(En|El|La|Los|Las|Del|Al|Según|Segun|Como|Para|Desde|Durante|Entre|Hasta|Año|Desde)$/.test(m[1].split(" ")[0])) continue;
-        citas.push({ autor: m[1], anio: m[2], texto: m[0], parrafo: p.i });
+        // «Según Ramírez (2022)»: la palabra inicial no es del autor, pero la cita sí cuenta.
+        const autor = m[1].replace(/^(En|El|La|Los|Las|Del|Al|Según|Segun|Como|Para|Desde|Durante|Entre|Hasta|Año|Finalmente|Además|También|Así|Asimismo)(\s+|$)/, "");
+        if (!/^[A-ZÁÉÍÓÚÑ]/.test(autor)) continue;
+        citas.push({ autor, anio: m[2], texto: m[0].slice(m[1].length - autor.length), parrafo: p.i });
       }
     });
     return citas;
@@ -259,20 +261,20 @@ ${doc.texto}`);
   }
 
   async function existe(r) {
-    const sel = "id,doi,display_name,publication_year,authorships";
+    const sel = "id,doi,display_name,publication_year,authorships,is_retracted";
     try {
       if (r.doi) {
-        const x = await fetch("https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(r.doi) + "?select=" + sel);
+        const x = await Fuentes.pedir("https://api.openalex.org/works/https://doi.org/" + encodeURIComponent(r.doi) + "?select=" + sel);
         if (x.ok) {
           const w = await x.json();
           const sim = parecido(r.titulo, w.display_name);
-          return { estado: sim >= 0.5 ? "verificada" : "doi-distinto", obra: w, sim };
+          return { estado: sim < 0.5 ? "doi-distinto" : w.is_retracted ? "retractada" : "verificada", obra: w, sim };
         }
         if (x.status === 404) return { estado: "doi-inexistente" };
       }
       if (!r.titulo) return { estado: "sin-dato" };
       const q = new URLSearchParams({ search: r.titulo.slice(0, 200), "per-page": "5", select: sel });
-      const y = await fetch("https://api.openalex.org/works?" + q);
+      const y = await Fuentes.pedir("https://api.openalex.org/works?" + q);
       if (!y.ok) return { estado: "sin-dato" };
       const j = await y.json();
       let mejor = null, max = 0;
@@ -280,7 +282,7 @@ ${doc.texto}`);
       if (!mejor) return { estado: "no-encontrada" };
       const anioOk = !r.anio || !mejor.publication_year || Math.abs(parseInt(r.anio, 10) - mejor.publication_year) <= 1;
       const autorOk = !r.primer || (mejor.authorships || []).some(a => norm(a.author && a.author.display_name).includes(r.primer));
-      if (max >= 0.8 && anioOk && autorOk) return { estado: "verificada", obra: mejor, sim: max };
+      if (max >= 0.8 && anioOk && autorOk) return { estado: mejor.is_retracted ? "retractada" : "verificada", obra: mejor, sim: max };
       if (max >= 0.6) return { estado: "probable", obra: mejor, sim: max, anioOk, autorOk };
       return { estado: "no-encontrada", obra: mejor, sim: max };
     } catch (e) { return { estado: "sin-dato" }; }
@@ -288,6 +290,7 @@ ${doc.texto}`);
 
   const ESTADOS = {
     "verificada": ["ok", "Existe (OpenAlex)"],
+    "retractada": ["bajo", "Está retractada: la revista la retiró, no la uses como evidencia"],
     "probable": ["medio", "Coincide en parte: revisa año, autores o título"],
     "doi-distinto": ["bajo", "El DOI existe pero es de otra obra"],
     "doi-inexistente": ["bajo", "El DOI no existe"],
@@ -295,16 +298,8 @@ ${doc.texto}`);
     "sin-dato": ["medio", "No se pudo comprobar (sin conexión o sin título)"]
   };
 
-  async function verificar() {
-    const { documentoNumerado, tarjeta, el, etiqueta, registrar, irA } = H();
-    const ui = H().ui;
-    const doc = await documentoNumerado();
-    const { ini, fin, refs } = extraerReferencias(doc.parrafos);
-    const citas = extraerCitas(doc.parrafos, ini, fin < ini ? ini : fin);
-    if (ini < 0 && !citas.length) throw new Error("No encontré citas ni una sección «Referencias» en el documento.");
-    const es = !/\b(the|and|of)\b/i.test(doc.parrafos.slice(0, 40).map(p => p.texto).join(" ")) || true;
-
-    // 1) Cruce citas ↔ referencias (por primer apellido y año)
+  /** Cruce citas ↔ referencias por primer apellido y año (sin IA ni internet). */
+  function cruzar(citas, refs) {
     const clave = (a, y) => primera(a) + "|" + String(y).replace(/[a-z]$/, "");
     const enLista = new Set(refs.map(r => clave(r.autor, r.anio)));
     const citadas = new Set(citas.map(c => clave(c.autor, c.anio)));
@@ -320,6 +315,20 @@ ${doc.texto}`);
       huerfanas.splice(huerfanas.indexOf(h), 1);
       sinCitar = sinCitar.filter(x => x !== r);
     });
+    return { huerfanas, sinCitar, anioDistinto };
+  }
+
+  async function verificar() {
+    const { documentoNumerado, tarjeta, el, etiqueta, registrar, irA } = H();
+    const ui = H().ui;
+    const doc = await documentoNumerado();
+    const { ini, fin, refs } = extraerReferencias(doc.parrafos);
+    const citas = extraerCitas(doc.parrafos, ini, fin < ini ? ini : fin);
+    if (ini < 0 && !citas.length) throw new Error("No encontré citas ni una sección «Referencias» en el documento.");
+    const es = !/\b(the|and|of)\b/i.test(doc.parrafos.slice(0, 40).map(p => p.texto).join(" ")) || true;
+
+    // 1) Cruce citas ↔ referencias (por primer apellido y año)
+    const { huerfanas, sinCitar, anioDistinto } = cruzar(citas, refs);
     // 2) Formato APA y orden alfabético
     refs.forEach(r => formatoAPA(r, es));
     refs.forEach((r, k) => { if (k && refs[k - 1].texto.localeCompare(r.texto, "es", { sensitivity: "base" }) > 0) r.problemas.push("Fuera del orden alfabético."); });
@@ -339,7 +348,7 @@ ${doc.texto}`);
     refs.forEach(r => {
       const msgs = [];
       if (sinCitar.includes(r)) msgs.push("No se cita en el texto: APA 7 pide citar todo lo que va en la lista.");
-      if (["no-encontrada", "doi-inexistente", "doi-distinto"].includes(r.estado)) msgs.push(ESTADOS[r.estado][1] + ".");
+      if (["no-encontrada", "doi-inexistente", "doi-distinto", "retractada"].includes(r.estado)) msgs.push(ESTADOS[r.estado][1] + ".");
       if (r.estado === "probable" && r.obra) msgs.push(`Coincide en parte con «${r.obra.display_name}» (${r.obra.publication_year}).`);
       msgs.push(...r.problemas);
       if (msgs.length) comentarios.push({ parrafo: r.i, fragmento: "", comentario: "Romus · Referencia: " + msgs.join(" ") });
@@ -349,7 +358,7 @@ ${doc.texto}`);
     // 5) Puntaje por reglas
     const verif = refs.filter(r => r.estado === "verificada").length;
     const chequeos = citas.length + refs.length * 3 || 1;
-    const fallos = huerfanas.length + sinCitar.length + anioDistinto.length + refs.reduce((a, r) => a + (r.problemas.length ? 1 : 0) + (["no-encontrada", "doi-inexistente", "doi-distinto"].includes(r.estado) ? 1 : 0), 0);
+    const fallos = huerfanas.length + sinCitar.length + anioDistinto.length + refs.reduce((a, r) => a + (r.problemas.length ? 1 : 0) + (["no-encontrada", "doi-inexistente", "doi-distinto", "retractada"].includes(r.estado) ? 1 : 0), 0);
     const salud = Math.max(0, Math.round((1 - fallos / chequeos) * 100));
     registrar("Verificación de referencias", `${refs.length} referencias, ${verif} verificadas, ${huerfanas.length} citas sin referencia`, "fuente");
 
@@ -408,5 +417,5 @@ ${doc.texto}`);
     return null;
   }
 
-  return { activo, iniciar, recibir, salir, verificar, comando, _extraerCitas: extraerCitas, _extraerReferencias: extraerReferencias, _formatoAPA: formatoAPA };
+  return { activo, iniciar, recibir, salir, verificar, comando, _extraerCitas: extraerCitas, _extraerReferencias: extraerReferencias, _formatoAPA: formatoAPA, _existe: existe, _cruzar: cruzar, _primera: primera, ESTADOS };
 })();
