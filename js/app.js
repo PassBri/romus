@@ -50,6 +50,7 @@
     const main = $("principal");
     if (main && antes !== nombre && !(opciones && opciones.sinScroll)) main.scrollTop = nombre === "inicio" ? main.scrollHeight : 0;
     if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
+    if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
   }
   function marcarPestana(nombre) { const b = document.querySelector(`.pestana[data-ir="${nombre}"]`); if (b && pestanaActual() !== nombre) b.classList.add("novedad"); }
   window.RomusUI = { irPestana, pestanaActual, marcarPestana };
@@ -563,6 +564,13 @@
     if (window.Jurado && Jurado.activo() && origen !== "boton") {
       agregarMensaje("usuario", texto);
       try { await Jurado.recibir(texto); } catch (e) { mostrarError(e); }
+      return;
+    }
+
+    // Comité de asesores en pantalla: lo que dices es tu respuesta al comité (sin «Ok Romus»).
+    if (window.Comite && Comite.activo() && origen !== "boton") {
+      agregarMensaje("usuario", texto);
+      try { await Comite.recibir(texto); } catch (e) { mostrarError(e); }
       return;
     }
 
@@ -1122,7 +1130,7 @@
             $("transcripcion").textContent = t === "…" ? "Te oigo…" : "Entendiendo…"; $("transcripcion").classList.add("viva");
             return;
           }
-          const dirigido = !esperandoPalabra() || RE_ACTIVACION.test(t) || (window.Jurado && Jurado.activo());
+          const dirigido = !esperandoPalabra() || RE_ACTIVACION.test(t) || (window.Jurado && Jurado.activo()) || (window.Comite && Comite.activo());
           if (!dirigido) return; // no se muestra lo que no va dirigido a Romus
           $("transcripcion").textContent = t; $("transcripcion").classList.add("viva");
           estado.nivelSintetico = 0.75;
