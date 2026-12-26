@@ -897,10 +897,8 @@ body { font-size: 13.5px; }
 .nucleo .mic { height: 32px; padding: 0 12px 0 10px; }
 .pestanas { border-bottom: 1px solid var(--linea); }
 
-/* Inicio: las acciones rápidas viven en «+» y en las sugerencias */
-.seccion.comandos { display: none !important; }
 body.chat-vacio .seccion.registro .seccion-cab { display: none; }
-body.chat-vacio #conversacion .mensaje.sistema { display: none; }
+body.chat-vacio #conversacion .mensaje.sistema, #conversacion .mensaje.sistema:first-child { display: none; }
 body:not(.chat-vacio) .bienvenida-chat { display: none !important; }
 
 .bienvenida-chat { padding: 22px 14px 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -964,3 +962,57 @@ body:not(.chat-vacio) .bienvenida-chat { display: none !important; }
 .inv-perfil-cambiar { color: var(--acento); font-weight: 600; flex: none; }
 .inv-perfil[open] > summary .inv-perfil-cambiar { visibility: hidden; }
 .inv-perfil .inv-selectores, .inv-perfil .inv-ayuda-nivel { margin: 0 12px 10px; }
+
+/* =====================================================================
+   Una sola conversación: la franja de voz solo aparece cuando Romus escucha, piensa o habla;
+   en reposo, el espacio es para el trabajo.
+   ===================================================================== */
+.nucleo[data-estado="reposo"], .nucleo[data-estado=""], .nucleo[data-estado="pensando"] { display: none; }
+#conversacion .mensaje .escribiendo { display: inline-flex; }
+.registro .seccion-cab { justify-content: flex-end; }
+.ch-sugerencias { grid-template-columns: minmax(0, 1fr); }
+.ch-sug { min-height: 0; flex-direction: row; gap: 10px; }
+.ch-sug svg { flex: none; margin-top: 1px; }
+.hoja-todas { position: sticky; bottom: -4px; width: 100%; padding: 10px 8px; text-align: center; background: var(--superficie); border-top: 1px solid var(--linea); }
+#detDocumento { margin-top: 4px; }
+#detDocumento > summary { cursor: pointer; justify-content: flex-start; gap: 6px; }
+#detDocumento > summary::before { content: "+"; width: 10px; color: var(--acento); }
+#detDocumento[open] > summary::before { content: "–"; }
+#detDocumento > .enlace-sutil { display: block; margin-inline-start: auto; }
+#detDocumento .mapa { margin-top: 14px; }
+.hoja-cuerpo .tarjeta-voz { margin: 10px 0 16px; }
+
+/* ---------- Respuestas del agente ---------- */
+.mensaje.ag { white-space: normal; font-size: 13.5px; line-height: 1.55; }
+.ag-texto p { margin: 0 0 8px; }
+.ag-texto ul { margin: 0 0 8px; padding-inline-start: 18px; }
+.ag-texto li { margin: 0 0 4px; }
+.ag-cita { display: inline; padding: 0 1px; border: 0; border-radius: 2px; background: none; font: inherit; color: var(--acento); text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--acento) 35%, transparent); text-underline-offset: 2px; }
+.ag-cita:hover { background: var(--acento-suave); }
+.ag-duda { margin: 0 0 8px; padding: 8px 10px; border-radius: var(--radio); background: color-mix(in srgb, var(--error) 9%, var(--superficie)); color: var(--texto); font-size: 12.5px; }
+.mensaje.ag details { margin-top: 0; font-size: inherit; }
+.mensaje.ag details > summary { color: var(--texto-2); font-size: 12.5px; padding: 5px 0; }
+.ag-fuentes { border-top: 1px solid var(--linea); }
+.ag-fuentes > summary { font-weight: 600; }
+.ag-fuentes .ag-fuente { border-top: 1px solid var(--linea); }
+.mensaje.ag .ag-fuente > summary { display: block; padding: 7px 0; color: var(--texto); }
+.ag-fuente > summary span { display: flex; flex-direction: column; gap: 1px; }
+.ag-fuente b { font-size: 12.5px; line-height: 17px; font-weight: 600; }
+.ag-fuente small { font-size: 12px; line-height: 16px; color: var(--tenue); }
+.ag-fuente > p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--texto-2); }
+.ag-fuente small.ag-retractada, .ag-retractada { color: var(--error); font-weight: 600; }
+.ag-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 10px; }
+.ag-pie { display: flex; justify-content: flex-end; }
+.ag-pasos { border-top: 1px solid var(--linea); }
+.ag-paso { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 18px; color: var(--tenue); padding: 2px 0; }
+.ag-paso i { flex: none; width: 12px; font-style: normal; text-align: center; color: var(--ok); }
+.ag-paso.mal i { color: var(--tenue); }
+.ag-paso.va { color: var(--texto); }
+.ag-paso.va i { width: 8px; height: 8px; margin: 0 2px; align-self: center; border-radius: 50%; background: var(--acento); animation: latePunto 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ag-paso.va i { animation: none; } }
+.caja textarea:focus-visible { outline: none; } /* el foco ya lo marca la caja */
+
+/* Transparencia: registro de búsquedas */
+.tr-busquedas { list-style: none; margin: 0 0 8px; padding: 0; }
+.tr-busquedas li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+.tr-busquedas b { font-size: 12.5px; font-weight: 600; } .tr-busquedas small { font-size: 12px; color: var(--tenue); }

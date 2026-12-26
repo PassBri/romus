@@ -35,7 +35,7 @@ window.Avanzado = (function () {
     } catch (e) { return ""; }
   }
   async function oa(ruta) {
-    const r = await fetch(OA + ruta);
+    const r = await Fuentes.pedir(OA + ruta);
     if (!r.ok) throw new Error("No pude consultar OpenAlex (" + r.status + "). Revisa tu conexión.");
     return r.json();
   }

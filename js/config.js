@@ -7,7 +7,7 @@ window.Config = (function () {
      Los nombres de modelo cambian con el tiempo: el botón «Cargar modelos» trae la lista actual. */
   const PROVEEDORES = [
     { id: "anthropic", nombre: "Claude (Anthropic)", tipo: "anthropic", url: "https://api.anthropic.com/v1",
-      modelos: ["claude-sonnet-5", "claude-haiku-4-5-20251001", "claude-opus-5-5"], clave: true,
+      modelos: ["claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5"], clave: true,
       enlaceClave: "https://console.anthropic.com/settings/keys", nota: "Recomendado para corregir: sigue las instrucciones con mucha precisión." },
     { id: "openai", nombre: "OpenAI (ChatGPT)", tipo: "openai", url: "https://api.openai.com/v1",
       modelos: ["gpt-5-mini", "gpt-5", "gpt-4.1-mini"], clave: true,
@@ -80,7 +80,7 @@ window.Config = (function () {
 
   // Migración desde la v1.2 (una sola clave de Claude) y perfil inicial.
   if (!Array.isArray(cfg.perfiles) || !cfg.perfiles.length) {
-    cfg.perfiles = [nuevoPerfil("anthropic", { apiKey: cfg.apiKey || "", modelo: cfg.modelo || "claude-sonnet-5" })];
+    cfg.perfiles = [nuevoPerfil("anthropic", { apiKey: cfg.apiKey || "", modelo: cfg.modelo || "claude-sonnet-5-6" })];
     cfg.perfilActivo = cfg.perfiles[0].id;
   }
   delete cfg.apiKey; delete cfg.modelo;

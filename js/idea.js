@@ -57,7 +57,7 @@ window.Idea = (function () {
       select: "id,doi,display_name,publication_year,authorships,primary_location,biblio,cited_by_count,type,abstract_inverted_index"
     });
     params.set("filter", "type:article|review|book-chapter|book|dissertation");
-    const r = await fetch(OA + "?" + params.toString());
+    const r = await Fuentes.pedir(OA + "?" + params.toString());
     if (!r.ok) throw new Error("OpenAlex respondió " + r.status);
     const j = await r.json();
     return (j.results || []).filter(w => w.display_name && (w.authorships || []).length);

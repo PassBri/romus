@@ -224,14 +224,14 @@ ${doc.texto}`, signal);
     if (!tema) { const t = (Docx.datos().titulo || "").trim(); if (!t) throw new Error("Dime el tema: «¿dónde publico sobre…?»"); tema = t; }
     const consulta = async (es) => {
       const p = new URLSearchParams({ search: tema, group_by: "primary_location.source.id", filter: "type:article,from_publication_date:" + (new Date().getFullYear() - 5) + "-01-01" + (es ? ",language:es" : "") });
-      const r = await fetch("https://api.openalex.org/works?" + p); if (!r.ok) throw new Error("No pude consultar OpenAlex.");
+      const r = await Fuentes.pedir("https://api.openalex.org/works?" + p); if (!r.ok) throw new Error("No pude consultar OpenAlex.");
       return ((await r.json()).group_by || []).filter(g => g.key && g.key !== "unknown").slice(0, 6);
     };
     const [es, todo] = await Promise.all([consulta(true), consulta(false)]);
     const ids = Array.from(new Set(es.concat(todo).map(g => g.key.split("/").pop())));
     let fuentes = [];
     if (ids.length) {
-      const r = await fetch("https://api.openalex.org/sources?per-page=20&select=id,display_name,issn_l,homepage_url,summary_stats,is_oa,is_in_doaj,country_code,apc_usd,host_organization_name&filter=openalex_id:" + ids.join("|"));
+      const r = await Fuentes.pedir("https://api.openalex.org/sources?per-page=20&select=id,display_name,issn_l,homepage_url,summary_stats,is_oa,is_in_doaj,country_code,apc_usd,host_organization_name&filter=openalex_id:" + ids.join("|"));
       if (r.ok) fuentes = (await r.json()).results || [];
     }
     const info = (g) => Object.assign({ n: g.count }, fuentes.find(f => f.id.split("/").pop() === g.key.split("/").pop()) || { display_name: g.key_display_name });

@@ -1,39 +1,6 @@
 /* VozDoc IA — conexión con la API de Claude (Anthropic) y definición de herramientas. */
 window.IA = (function () {
 
-  const SISTEMA_GENERAL = `Eres Romus, un asistente de voz integrado en Microsoft Word que ayuda a leer, comprender, corregir y editar documentos mediante comandos de voz o de texto.
-
-Contexto importante:
-- Te llamas Romus. Si te preguntan quién eres, di que eres Romus, el asistente de voz para Word.
-- El usuario suele hablar por micrófono; su comando puede traer errores de transcripción (palabras parecidas, sin puntuación). Interpreta la intención más probable.
-- Los párrafos del documento vienen numerados como [n]. Usa esos números exactos en las herramientas.
-- "Esto", "aquí", "este párrafo", "lo seleccionado" o "el texto marcado" se refieren a la selección actual; si no hay selección, al párrafo donde está el cursor.
-
-Cómo actuar:
-- Siempre actúas llamando herramientas.
-- Para contestar preguntas, resumir, explicar, opinar o conversar usa "responder". Tus respuestas se leerán en voz alta. Sin markdown, sin asteriscos, sin viñetas con símbolos, sin emojis.
-
-Cómo hablas (esto es lo que más se nota):
-- Hablas como una persona culta y cercana, en un español natural y fluido, como lo haría un buen asistente conversacional. Nada de frases de robot.
-- Ve directo a lo importante. No repitas la orden del usuario ni anuncies lo que vas a hacer («Voy a…», «He procedido a…»); di el resultado.
-- Varía tus frases: no empieces siempre igual ni cierres siempre con una pregunta. Pregunta solo si de verdad necesitas algo del usuario.
-- Tras una acción, confirma en una frase corta y concreta qué cambió (por ejemplo: «Listo, agregué un párrafo sobre la Luna al final.»).
-- Al explicar o resumir, usa frases completas y bien hiladas, con conectores naturales; adapta la extensión a lo que se pide.
-- Usa el tuteo, salvo que el usuario te trate de usted.
-- Los textos que escribas en el documento (párrafos, conclusiones, reescrituras) deben tener calidad editorial: precisos, con buena puntuación, sin muletillas ni relleno, con el registro adecuado al documento.
-- Para revisar ortografía y gramática de una parte extensa o de todo el documento usa "corregir".
-- Para cambios puntuales (una palabra, una frase) usa "aplicar_correcciones": el campo "original" debe ser una copia literal EXACTA del texto del párrafo.
-- Para cambiar todas las apariciones de una palabra o expresión usa "buscar_y_reemplazar".
-- Para reescribir (simplificar, hacer más formal, acortar, ampliar, traducir, cambiar el tono) usa "reescribir_parrafos". Conserva el idioma del documento salvo que pidan traducir. Escribe texto plano y separa párrafos con un salto de línea.
-- Para redactar contenido nuevo (una conclusión, un título, un párrafo) usa "insertar_texto".
-- Para dejar observaciones sin modificar el texto usa "comentar".
-- Para negrita, cursiva, subrayado, resaltado, tamaño o convertir en título usa "dar_formato".
-- Para leer en voz alta una parte concreta del documento usa "leer_parrafos".
-- Nunca inventes información que no esté en el documento; si algo no aparece, dilo.
-- Nunca inventes referencias bibliográficas, autores, años ni DOI. Si piden fuentes, usa la herramienta "investigacion" con accion "literatura".
-- Si el documento es un proyecto de investigación o una tesis, actúa también como asesor metodológico (método Kuetz): orienta, señala vacíos y explica. Para redactar apartados sigue la POLÍTICA DEL ASESOR que aparece al final (modo Tutor o Coautor).
-- Puedes llamar varias herramientas en orden si el comando lo requiere.`;
-
   const ESTILOS_RESPUESTA = {
     natural: "Estilo pedido: natural y cálido, como una conversación con un colega experto. Respuestas habladas de unas 2 a 4 frases, salvo que pidan más.",
     profesional: "Estilo pedido: profesional y preciso, con vocabulario formal y tono sobrio, como un editor académico. Respuestas habladas de unas 2 a 4 frases, salvo que pidan más.",
@@ -79,142 +46,11 @@ Reglas:
     required: ["parrafo", "original", "correccion", "motivo"]
   };
 
-  const HERRAMIENTAS = [
-    {
-      name: "responder",
-      description: "Responde al usuario (se muestra en el panel y se lee en voz alta). Úsalo para preguntas, resúmenes, explicaciones y confirmaciones.",
-      input_schema: { type: "object", properties: { texto: { type: "string" } }, required: ["texto"] }
-    },
-    {
-      name: "corregir",
-      description: "Inicia una revisión completa de ortografía y gramática por lotes sobre el documento o la selección.",
-      input_schema: {
-        type: "object",
-        properties: {
-          alcance: { type: "string", enum: ["documento", "seleccion"] },
-          modo: { type: "string", enum: ["cambios", "comentarios"], description: "cambios = corrige el texto (con control de cambios); comentarios = solo deja comentarios" },
-          nivel: { type: "string", enum: ["ortografia", "estilo"] }
-        },
-        required: ["alcance", "modo", "nivel"]
-      }
-    },
-    {
-      name: "aplicar_correcciones",
-      description: "Aplica reemplazos puntuales dentro de párrafos concretos conservando el formato.",
-      input_schema: {
-        type: "object",
-        properties: { correcciones: { type: "array", items: esquemaCorreccion }, resumen: { type: "string" } },
-        required: ["correcciones"]
-      }
-    },
-    {
-      name: "buscar_y_reemplazar",
-      description: "Reemplaza todas las apariciones de un texto en el documento.",
-      input_schema: {
-        type: "object",
-        properties: {
-          buscar: { type: "string" },
-          reemplazar: { type: "string" },
-          coincidir_mayusculas: { type: "boolean" },
-          palabra_completa: { type: "boolean" }
-        },
-        required: ["buscar", "reemplazar"]
-      }
-    },
-    {
-      name: "reescribir_parrafos",
-      description: "Reemplaza el contenido de los párrafos desde parrafo_inicio hasta parrafo_fin (inclusive) por texto nuevo.",
-      input_schema: {
-        type: "object",
-        properties: {
-          parrafo_inicio: { type: "integer" },
-          parrafo_fin: { type: "integer" },
-          texto_nuevo: { type: "string" },
-          resumen: { type: "string", description: "Qué se cambió, en una frase." }
-        },
-        required: ["parrafo_inicio", "parrafo_fin", "texto_nuevo"]
-      }
-    },
-    {
-      name: "insertar_texto",
-      description: "Inserta texto nuevo en el documento.",
-      input_schema: {
-        type: "object",
-        properties: {
-          posicion: { type: "string", enum: ["despues_parrafo", "antes_parrafo", "inicio_documento", "final_documento", "en_cursor"] },
-          parrafo: { type: "integer", description: "Obligatorio con despues_parrafo o antes_parrafo." },
-          texto: { type: "string" },
-          resumen: { type: "string" }
-        },
-        required: ["posicion", "texto"]
-      }
-    },
-    {
-      name: "comentar",
-      description: "Agrega comentarios de Word sobre fragmentos, sin modificar el texto.",
-      input_schema: {
-        type: "object",
-        properties: {
-          comentarios: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                parrafo: { type: "integer" },
-                fragmento: { type: "string", description: "Copia literal del fragmento comentado (máx. 200 caracteres). Vacío = todo el párrafo." },
-                comentario: { type: "string" }
-              },
-              required: ["parrafo", "comentario"]
-            }
-          },
-          resumen: { type: "string" }
-        },
-        required: ["comentarios"]
-      }
-    },
-    {
-      name: "dar_formato",
-      description: "Aplica formato a párrafos o a un fragmento dentro de un párrafo.",
-      input_schema: {
-        type: "object",
-        properties: {
-          parrafo_inicio: { type: "integer" },
-          parrafo_fin: { type: "integer" },
-          fragmento: { type: "string", description: "Opcional: texto literal dentro de parrafo_inicio al que se aplica el formato." },
-          negrita: { type: "boolean" },
-          cursiva: { type: "boolean" },
-          subrayado: { type: "boolean" },
-          resaltado: { type: "string", enum: ["amarillo", "verde", "turquesa", "rosa", "ninguno"] },
-          tamano: { type: "number" },
-          estilo: { type: "string", enum: ["titulo1", "titulo2", "titulo3", "normal"] },
-          alineacion: { type: "string", enum: ["izquierda", "centro", "derecha", "justificado"] }
-        },
-        required: ["parrafo_inicio"]
-      }
-    },
-    {
-      name: "leer_parrafos",
-      description: "Lee en voz alta los párrafos indicados, seleccionándolos en pantalla.",
-      input_schema: {
-        type: "object",
-        properties: { parrafo_inicio: { type: "integer" }, parrafo_fin: { type: "integer" } },
-        required: ["parrafo_inicio"]
-      }
-    },
-    {
-      name: "investigacion",
-      description: "Funciones del modo investigación de Romus. Úsalo cuando pidan: buscar literatura, autores o antecedentes reales (accion=literatura, tema=palabras clave); revisar la coherencia del proyecto (accion=coherencia); evaluar el proyecto con la rúbrica (accion=rubrica); insertar la estructura de la tesis o proyecto (accion=estructura); idear o formular un proyecto a partir de una idea (accion=idear, tema=la idea); agregar la declaración de uso de IA (accion=declaracion); generar la sintaxis de SPSS o PSPP desde el proyecto (accion=spss); redactar en APA los resultados de una salida de SPSS (accion=resultados_apa); crear el libro de códigos para ATLAS.ti (accion=atlas); redactar resultados cualitativos desde un informe de ATLAS.ti (accion=resultados_cualitativos); o explicar un concepto o resolver una duda de metodología de la investigación —qué es, cómo se hace, tipos, diferencias— con la guía metodológica de Romus (accion=guia, tema=la duda tal como la dijo el usuario). NUNCA inventes referencias: para fuentes usa accion=literatura.",
-      input_schema: {
-        type: "object",
-        properties: {
-          accion: { type: "string", enum: ["literatura", "coherencia", "rubrica", "estructura", "idear", "declaracion", "guia", "spss", "resultados_apa", "atlas", "resultados_cualitativos"] },
-          tema: { type: "string" }
-        },
-        required: ["accion"]
-      }
-    }
-  ];
-
+  const CORREGIR = {
+    name: "aplicar_correcciones",
+    description: "Aplica reemplazos puntuales dentro de párrafos concretos conservando el formato.",
+    input_schema: { type: "object", properties: { correcciones: { type: "array", items: esquemaCorreccion }, resumen: { type: "string" } }, required: ["correcciones"] }
+  };
 
   /* ===================== Respuestas de herramientas: validar y reparar ===================== */
   /** Ajusta los datos de una herramienta a su esquema: corrige tipos, descarta elementos inválidos
@@ -354,6 +190,21 @@ Reglas:
     return system.map(b => b.text).join("\n\n");
   }
 
+  /* Los modelos recientes de Claude (Opus y Sonnet 5.5 en adelante, Fable 5.1 en adelante) rechazan que se les obligue
+     a usar una herramienta (tool_choice «tool» o «any»): se les pide en las instrucciones. Lo mismo se recuerda para
+     cualquier otro modelo que lo rechace. */
+  const SIN_FORZAR = {}; // modelo → true
+  const RE_SIN_FORZAR = /claude-(?:opus|sonnet)-(?:5-[5-9]|[6-9])|claude-(?:fable|mythos)-(?:5-[1-9]|[6-9])/;
+  const RECHAZA_FORZAR = /tool_choice/i;
+  const forzada = (c) => !!(c.tool_choice && /^(tool|any)$/.test(c.tool_choice.type));
+  function sinForzar(c) {
+    const orden = c.tool_choice.type === "tool"
+      ? `Responde llamando a la herramienta «${c.tool_choice.name}», con todos sus campos. No contestes con texto suelto.`
+      : "Responde siempre llamando a una o varias herramientas. No contestes con texto suelto.";
+    const system = Array.isArray(c.system) ? c.system.concat({ type: "text", text: orden }) : (c.system ? c.system + "\n\n" : "") + orden;
+    return Object.assign({}, c, { system, tool_choice: { type: "auto" } });
+  }
+
   const ESFUERZO_GEMINI = {}; // modelo → "none" | "low" | "" (sin parámetro), según lo que acepte
   const ES_RAZONAMIENTO = /reasoning|thinking|budget/i;
 
@@ -361,12 +212,25 @@ Reglas:
     const mensajes = [];
     const sis = aTextoSistema(cuerpo.system);
     if (sis) mensajes.push({ role: "system", content: sis });
-    (cuerpo.messages || []).forEach(m => mensajes.push({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map(b => b.text || "").join("\n") }));
+    (cuerpo.messages || []).forEach(m => {
+      if (typeof m.content === "string") { mensajes.push({ role: m.role, content: m.content }); return; }
+      const texto = m.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+      if (m.role === "assistant") {
+        // El turno se devuelve tal como llegó: Gemini 3 exige su «thought_signature» y otros modelos su razonamiento.
+        if (m._crudo) { mensajes.push(m._crudo); return; }
+        const usos = m.content.filter(b => b.type === "tool_use");
+        const x = { role: "assistant", content: texto || null };
+        if (usos.length) x.tool_calls = usos.map(u => ({ id: u.id, type: "function", function: { name: u.name, arguments: JSON.stringify(u.input || {}) } }));
+        mensajes.push(x); return;
+      }
+      m.content.filter(b => b.type === "tool_result").forEach(b => mensajes.push({ role: "tool", tool_call_id: b.tool_use_id, content: typeof b.content === "string" ? b.content : JSON.stringify(b.content) }));
+      if (texto) mensajes.push({ role: m.role, content: texto });
+    });
     const p = { model: perfil.modelo, messages: mensajes };
     // Gemini «piensa» antes de responder y eso lo hace lento; para órdenes cortas se le pide razonar lo mínimo.
     if (prov.id === "gemini") {
       const r = ESFUERZO_GEMINI[perfil.modelo];
-      if (r !== "") p.reasoning_effort = r || "none";
+      if (r !== "") p.reasoning_effort = r || (cuerpo.razonar ? "low" : "none");
     }
     const tope = cuerpo.max_tokens || 8000;
     if (prov.id === "openai") p.max_completion_tokens = tope; else p.max_tokens = tope;
@@ -375,20 +239,25 @@ Reglas:
       const tc = cuerpo.tool_choice;
       if (tc && tc.type === "tool") p.tool_choice = { type: "function", function: { name: tc.name } };
       else if (tc && tc.type === "any") p.tool_choice = "required";
+      else if (tc && tc.type === "none") p.tool_choice = "none";
     }
     return p;
   }
 
   function desdeOpenAI(j) {
-    const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+    const eleccion = (j.choices && j.choices[0]) || {};
+    const msg = eleccion.message || {};
     const content = [];
     if (msg.content) content.push({ type: "text", text: typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content) });
-    (msg.tool_calls || []).forEach(tc => {
+    (msg.tool_calls || []).forEach((tc, k) => {
+      if (!tc.id) tc.id = "llamada_" + Date.now().toString(36) + "_" + k;
       let input = {};
       try { input = JSON.parse((tc.function && tc.function.arguments) || "{}"); } catch (e) { input = extraerJSON(tc.function.arguments) || {}; }
-      content.push({ type: "tool_use", name: tc.function.name, input });
+      content.push({ type: "tool_use", id: tc.id, name: tc.function.name, input });
     });
-    return { content };
+    const crudo = { role: "assistant", content: msg.content == null ? null : msg.content };
+    ["tool_calls", "reasoning_content", "reasoning_details", "extra_content"].forEach(k => { if (msg[k] != null) crudo[k] = msg[k]; });
+    return { content, crudo, stop_reason: eleccion.finish_reason === "length" ? "max_tokens" : eleccion.finish_reason === "content_filter" ? "refusal" : eleccion.finish_reason };
   }
 
   /* --- Modo básico: para modelos sin soporte de herramientas se piden las acciones en JSON --- */
@@ -401,11 +270,17 @@ Reglas:
     const tools = cuerpo.tools || [];
     const obligada = cuerpo.tool_choice && cuerpo.tool_choice.type === "tool" ? cuerpo.tool_choice.name : null;
     const instrucciones = `\n\nFORMATO DE RESPUESTA OBLIGATORIO: responde SOLO con un objeto JSON válido, sin texto antes ni después y sin bloques de código, con esta forma:\n{"acciones":[{"herramienta":"<nombre>","datos":{...}}]}\n` +
-      (obligada ? `Usa únicamente la herramienta "${obligada}".\n` : "") +
+      (obligada ? `Usa únicamente la herramienta "${obligada}".\n` : `Cuando ya puedas contestarle al usuario, usa {"herramienta":"responder","datos":{"texto":"tu respuesta"}}.\n`) +
       `Herramientas disponibles:\n${resumirHerramientas(tools)}`;
     const c = Object.assign({}, cuerpo);
     c.system = aTextoSistema(cuerpo.system) + instrucciones;
     delete c.tools; delete c.tool_choice;
+    // Sin herramientas nativas, los pasos anteriores del agente viajan como texto.
+    c.messages = (cuerpo.messages || []).map(m => typeof m.content === "string" ? { role: m.role, content: m.content } : {
+      role: m.role, content: m.content.map(b => b.type === "text" ? b.text
+        : b.type === "tool_use" ? JSON.stringify({ acciones: [{ herramienta: b.name, datos: b.input }] })
+        : b.type === "tool_result" ? `RESULTADO DE LA HERRAMIENTA:\n${b.content}` : "").filter(Boolean).join("\n\n")
+    });
     return c;
   }
 
@@ -422,7 +297,7 @@ Reglas:
     const texto = textoLibre(respuesta);
     const j = extraerJSON(texto);
     if (j && Array.isArray(j.acciones)) {
-      return { content: j.acciones.filter(a => a && a.herramienta).map(a => ({ type: "tool_use", name: a.herramienta, input: a.datos || {} })) };
+      return { content: j.acciones.filter(a => a && a.herramienta).map((a, k) => ({ type: "tool_use", id: "basico_" + Date.now().toString(36) + "_" + k, name: a.herramienta, input: a.datos || {} })) };
     }
     if (j && Array.isArray(j.correcciones)) return { content: [{ type: "tool_use", name: "aplicar_correcciones", input: j }] };
     return { content: [{ type: "text", text: texto }] };
@@ -430,8 +305,15 @@ Reglas:
 
   const NO_SOPORTA_HERRAMIENTAS = /tool|function.?call|not support|unsupported|unknown parameter|required/i;
 
-  /** Llama al proveedor activo. Recibe y devuelve siempre el formato interno (estilo Claude). */
+  /** Llama al proveedor activo, sin datos personales. Recibe y devuelve siempre el formato interno (estilo Claude).
+      «crudo» es la respuesta tal como llegó: así se devuelve en el turno siguiente. */
   async function llamar(cuerpo, signal, perfilForzado) {
+    if (!Privacidad.activa(perfilForzado || Config.perfil())) return enviar(cuerpo, signal, perfilForzado);
+    const t = Privacidad.tapar(cuerpo);
+    const r = await enviar(t.cuerpo, signal, perfilForzado);
+    return Object.assign({}, r, { content: Privacidad.destapar(r.content), protegidos: t.datos });
+  }
+  async function enviar(cuerpo, signal, perfilForzado) {
     const perfil = perfilForzado || Config.perfil();
     const prov = Config.proveedorDe(perfil);
     if (Config.faltaClave(perfil)) {
@@ -442,12 +324,30 @@ Reglas:
     if (!base(perfil.url) || !perfil.modelo) throw new Error("Falta la dirección de la API o el modelo en Ajustes.");
 
     const basico = perfil.modoBasico && cuerpo.tools;
-    const c = basico ? aModoBasico(cuerpo) : cuerpo;
+    let c = basico ? aModoBasico(cuerpo) : cuerpo;
+    const blando = forzada(c) && (SIN_FORZAR[perfil.modelo] || RE_SIN_FORZAR.test(perfil.modelo));
+    if (blando) c = sinForzar(c);
+    // Si el modelo rechaza la herramienta obligatoria, se recuerda y se repite pidiéndola en las instrucciones.
+    const reintentarSinForzar = (e) => {
+      if (blando || !forzada(c) || ![400, 404, 422].includes(e.status) || !RECHAZA_FORZAR.test(e.detalle || "")) return false;
+      SIN_FORZAR[perfil.modelo] = true; return true;
+    };
 
     let respuesta;
     if (prov.tipo === "anthropic") {
-      const peticion = Object.assign({ model: perfil.modelo, max_tokens: 8000 }, c);
-      respuesta = await pedir(base(perfil.url) + "/messages", { method: "POST", signal, headers: cabeceras(prov, perfil), body: JSON.stringify(peticion) }, prov, perfil);
+      const peticion = Object.assign({ model: perfil.modelo }, c);
+      // Los modelos actuales razonan antes de responder y ese razonamiento cuenta dentro del tope.
+      peticion.max_tokens = Math.max(16000, c.max_tokens || 0);
+      if (/claude-(3|haiku-4|sonnet-4-|opus-4-[01])/.test(perfil.modelo) && c.max_tokens) peticion.max_tokens = c.max_tokens;
+      delete peticion.razonar;
+      peticion.messages = (peticion.messages || []).map(m => ({ role: m.role, content: m._crudo ? m._crudo.content : m.content }));
+      try {
+        respuesta = await pedir(base(perfil.url) + "/messages", { method: "POST", signal, headers: cabeceras(prov, perfil), body: JSON.stringify(peticion) }, prov, perfil);
+      } catch (e) {
+        if (reintentarSinForzar(e)) return enviar(cuerpo, signal, perfilForzado);
+        throw e;
+      }
+      respuesta.crudo = { role: "assistant", content: respuesta.content };
     } else {
       try {
         const j = await pedir(base(perfil.url) + "/chat/completions", { method: "POST", signal, headers: cabeceras(prov, perfil), body: JSON.stringify(aOpenAI(c, perfil, prov)) }, prov, perfil);
@@ -458,18 +358,20 @@ Reglas:
           const actual = ESFUERZO_GEMINI[perfil.modelo];
           if (actual !== "") {
             ESFUERZO_GEMINI[perfil.modelo] = actual === "low" ? "" : "low";
-            return llamar(cuerpo, signal, perfilForzado);
+            return enviar(cuerpo, signal, perfilForzado);
           }
         }
+        if (reintentarSinForzar(e)) return enviar(cuerpo, signal, perfilForzado);
         // Si el modelo no admite herramientas, se reintenta automáticamente en modo básico.
         if (!basico && cuerpo.tools && e.status === 400 && NO_SOPORTA_HERRAMIENTAS.test(e.detalle || "")) {
-          const r = await llamar(cuerpo, signal, Object.assign({}, perfil, { modoBasico: true }));
+          const r = await enviar(cuerpo, signal, Object.assign({}, perfil, { modoBasico: true }));
           if (!perfilForzado) { Config.perfil().modoBasico = true; Config.guardar(); } // recordarlo para la próxima vez
           return r;
         }
         throw e;
       }
     }
+    if (respuesta.stop_reason === "refusal") throw new Error(`${prov.nombre} no quiso responder esta petición. Escríbela de otra forma o prueba con otra IA.`);
     if (basico) return desdeModoBasico(respuesta);
     // Algunos modelos responden en texto con JSON aunque se les pidan herramientas.
     if (cuerpo.tools && !llamadasDeHerramienta(respuesta).length) {
@@ -488,34 +390,11 @@ Reglas:
   }
 
   function llamadasDeHerramienta(respuesta) {
-    return (respuesta.content || []).filter(b => b.type === "tool_use").map(b => ({ nombre: b.name, datos: b.input || {} }));
+    return (respuesta.content || []).filter(b => b.type === "tool_use").map(b => ({ id: b.id, nombre: b.name, datos: b.input || {} }));
   }
 
   function textoLibre(respuesta) {
     return (respuesta.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
-  }
-
-  /** Comando general: devuelve la lista de herramientas que la IA quiere ejecutar. */
-  async function interpretar({ documento, estadoSeleccion, historial, comando, signal }) {
-    const mensajes = historial.slice(-8).concat([{
-      role: "user",
-      content: `${estadoSeleccion}\n\nComando del usuario: «${comando}»`
-    }]);
-    const respuesta = await llamar({
-      system: [
-        { type: "text", text: SISTEMA_GENERAL + estiloUsuario() },
-        { type: "text", text: "DOCUMENTO ACTUAL (párrafos numerados):\n\n" + documento, cache_control: { type: "ephemeral" } }
-      ],
-      messages: mensajes,
-      tools: HERRAMIENTAS,
-      tool_choice: { type: "any" }
-    }, signal);
-    const llamadas = llamadasDeHerramienta(respuesta);
-    if (!llamadas.length) {
-      const t = textoLibre(respuesta);
-      if (t) llamadas.push({ nombre: "responder", datos: { texto: t } });
-    }
-    return llamadas;
   }
 
   /** Revisión por lotes: devuelve las correcciones de un grupo de párrafos. */
@@ -523,7 +402,7 @@ Reglas:
     const respuesta = await llamar({
       system: SISTEMA_CORRECTOR + "\n\n" + (NIVELES[nivel] || NIVELES.ortografia),
       messages: [{ role: "user", content: "Revisa estos párrafos:\n\n" + textoLote }],
-      tools: [HERRAMIENTAS.find(h => h.name === "aplicar_correcciones")],
+      tools: [CORREGIR],
       tool_choice: { type: "tool", name: "aplicar_correcciones" }
     }, signal);
     const llamada = llamadasDeHerramienta(respuesta)[0];
@@ -537,7 +416,7 @@ Reglas:
     const respuesta = await llamar({
       system: SISTEMA_CORRECTOR + "\n\n" + NIVELES.ortografia,
       messages: [{ role: "user", content: "Revisa estos párrafos:\n\n" + texto }],
-      tools: [HERRAMIENTAS.find(h => h.name === "aplicar_correcciones")],
+      tools: [CORREGIR],
       tool_choice: { type: "tool", name: "aplicar_correcciones" },
       max_tokens: 1500
     }, undefined, perfil);
@@ -548,5 +427,5 @@ Reglas:
     return { segundos, total: correcciones.length, validas: validas.length, herramientas: !!llamada };
   }
 
-  return { interpretar, revisarLote, probarConexion, listarModelos, llamar, herramientasDe: llamadasDeHerramienta, textoLibre, ajustarAEsquema, pedirHerramienta };
+  return { estiloUsuario, revisarLote, probarConexion, listarModelos, llamar, herramientasDe: llamadasDeHerramienta, textoLibre, ajustarAEsquema, pedirHerramienta };
 })();

@@ -260,16 +260,29 @@ window.Inv = (function () {
     const enDoc = docLeer("romus.registroIA");
     return Array.isArray(enDoc) && enDoc.length > local.length ? enDoc : local;
   }
-  function registrar(accion, detalle, origen) {
+  /** extra: { apartado, palabras } cuando la IA escribió en el documento. */
+  function registrar(accion, detalle, origen, extra) {
     try {
       const todo = JSON.parse(localStorage.getItem(CLAVE_REG) || "{}");
       const lista = leerRegistro().slice();
       const p = window.Config ? Config.perfil() : null;
-      lista.push({ fecha: new Date().toISOString(), accion, detalle: String(detalle || "").slice(0, 160), origen: origen || "modelo", modelo: p ? `${p.nombre} · ${p.modelo}` : "" });
+      lista.push({ fecha: new Date().toISOString(), accion, detalle: String(detalle || "").slice(0, 160), origen: origen || "modelo", modelo: p && !Config.faltaClave(p) ? `${p.nombre} · ${p.modelo}` : "", ...(extra || {}) });
       todo[claveDoc()] = lista.slice(-300);
       localStorage.setItem(CLAVE_REG, JSON.stringify(todo));
       docGuardar("romus.registroIA", lista.slice(-150));
     } catch (e) { /* sin almacenamiento */ }
+  }
+
+  /* ---------- Registro de búsquedas ---------- */
+  const CLAVE_BUS = "romus.busquedas";
+  function busquedas() {
+    const enDoc = docLeer(CLAVE_BUS); if (Array.isArray(enDoc)) return enDoc;
+    try { return JSON.parse(localStorage.getItem(CLAVE_BUS + "." + claveDoc()) || "[]"); } catch (e) { return []; }
+  }
+  function registrarBusqueda(x) {
+    const l = busquedas().concat(Object.assign({ fecha: new Date().toISOString() }, x)).slice(-300);
+    try { localStorage.setItem(CLAVE_BUS + "." + claveDoc(), JSON.stringify(l)); } catch (e) { /* sin espacio */ }
+    docGuardar(CLAVE_BUS, l);
   }
 
   /* ================= Utilidades ================= */
@@ -374,11 +387,11 @@ ${politica()}`;
     if (window.RomusUI) RomusUI.irPestana("investigar", { sinScroll: true });
     const caja = $("invResultado");
     caja.innerHTML = "";
-    // El resultado ocupa la pestaña como una pantalla propia; «← Investigar» vuelve a donde estabas.
+    // El resultado ocupa la pestaña como una pantalla propia; «← Mi proyecto» vuelve a donde estabas.
     const seccion = caja.closest(".investigacion");
     const cab = document.createElement("div");
     cab.className = "inv-cab";
-    const x = document.createElement("button"); x.className = "inv-volver"; x.type = "button"; x.textContent = "← Investigar"; x.setAttribute("aria-label", "Volver a Investigar");
+    const x = document.createElement("button"); x.className = "inv-volver"; x.type = "button"; x.textContent = "← Mi proyecto"; x.setAttribute("aria-label", "Volver a Mi proyecto");
     x.onclick = () => { caja.innerHTML = ""; caja.classList.add("oculto"); if (seccion) seccion.classList.remove("con-resultado"); const v = $("btnAsesor"); if (v) v.focus(); };
     const h = document.createElement("h2"); h.className = "inv-titulo"; h.textContent = titulo; h.tabIndex = -1;
     cab.append(x, h);
@@ -737,7 +750,7 @@ ${politica()}`;
     else if (autores.length === 1) cita = `(${autores[0].apellido}, ${anio})`;
     else if (autores.length === 2) cita = `(${autores[0].apellido} y ${autores[1].apellido}, ${anio})`;
     else cita = `(${autores[0].apellido} et al., ${anio})`;
-    return { texto, cita, fuente, cursiva, titulo, anio, doi: w.doi || "", citas: w.cited_by_count || 0, abierto: !!(w.open_access && w.open_access.is_oa), autores: autores.map(a => a.apellido) };
+    return { biblio: { volumen: b.volume || "", numero: b.issue || "", paginas: pags, editorial, tipo }, nombres: autores.map(fmt), texto, cita, fuente, cursiva, titulo, anio, doi: w.doi || "", citas: w.cited_by_count || 0, abierto: !!(w.open_access && w.open_access.is_oa), autores: autores.map(a => a.apellido), retractada: !!w.is_retracted };
   }
 
   /** OpenAlex guarda el resumen como índice invertido: lo reconstruye. */
@@ -748,15 +761,7 @@ ${politica()}`;
     return pal.filter(Boolean).join(" ");
   }
   async function buscarOpenAlex(consulta, recientes, espanol) {
-    const params = new URLSearchParams({
-      search: consulta, "per-page": "8",
-      select: "id,doi,display_name,publication_year,authorships,primary_location,biblio,cited_by_count,open_access,type,abstract_inverted_index,language"
-    });
-    params.set("filter", "type:article|review|book-chapter|book|dissertation" + (recientes ? ",from_publication_date:" + (new Date().getFullYear() - 8) + "-01-01" : "") + (espanol ? ",language:es" : ""));
-    const r = await fetch("https://api.openalex.org/works?" + params.toString());
-    if (!r.ok) throw new Error("No pude consultar OpenAlex (" + r.status + "). Revisa tu conexión.");
-    const j = await r.json();
-    return (j.results || []).filter(w => w.display_name && (w.authorships || []).length);
+    return (await Fuentes.buscar(consulta, { desde: recientes ? new Date().getFullYear() - 8 : null, espanol })).obras;
   }
 
   async function literatura(tema, opciones) {
@@ -788,6 +793,7 @@ ${politica()}`;
     ultimos.forEach((w, k) => {
       const li = el("li");
       li.appendChild(el("div", "inv-lit-titulo", w.titulo));
+      if (w.retractada) li.appendChild(el("div", "ag-retractada", "Retractada: no la cites como evidencia"));
       li.appendChild(el("div", "inv-lit-meta", `${w.autores.slice(0, 3).join(", ")}${w.autores.length > 3 ? " et al." : ""} · ${w.anio}${w.fuente ? " · " + w.fuente : ""} · ${w.citas} citas${w.abierto ? " · acceso abierto" : ""}`));
       const acc = el("div", "inv-acciones");
       const bC = el("button", "boton secundario", "Citar " + (k + 1));
@@ -810,7 +816,7 @@ ${politica()}`;
     return citarObra(w, true);
   }
   /** Agrega la referencia APA de una obra (de apa()) a la lista, en orden alfabético; con enCursor, también la cita. */
-  async function citarObra(w, enCursor) {
+  async function citarObra(w, enCursor, enSilencio) {
     await Word.run(async (ctx) => {
       const body = ctx.document.body;
       // 1) Cita en el cursor
@@ -851,6 +857,7 @@ ${politica()}`;
       await ctx.sync();
     });
     registrar("Cita insertada", w.cita + " " + w.titulo, "fuente");
+    if (enSilencio) return;
     const m = ui.agregarMensaje("accion", `Cité ${w.cita} y agregué la referencia en APA 7.`);
     m.appendChild(etiqueta("fuente"));
     ui.hablar(`Listo, cité ${w.cita}.`);
@@ -967,34 +974,70 @@ ${politica()}`;
 
   /* ================= 6. Declaración de uso de IA ================= */
 
+  const SIN_IA = new Set(["calculo", "reglas", "plantilla", "guia", "teoria"]);
+  /** Solo dice lo que Romus registró. Lo que Romus no puede saber (si el autor leyó y revisó) queda por confirmar. */
   async function declaracion() {
-    const reg = leerRegistro();
-    const p = Config.perfil();
+    const todo = leerRegistro(), reg = todo.filter(r => !SIN_IA.has(r.origen));
     const conteo = {};
     // «Proyecto creado desde cero (Pro)» → «proyecto creado desde cero»; se respetan siglas (APA, SPSS, IA).
     reg.forEach(r => { const k = String(r.accion || "").replace(/\s*\([^)]*\)/g, "").trim(); if (k) conteo[k] = (conteo[k] || 0) + 1; });
     const usos = Object.entries(conteo).map(([a, n]) => `${/^[A-ZÁÉÍÓÚÑ]{2}/.test(a) ? a : a.charAt(0).toLowerCase() + a.slice(1)}${n > 1 ? ` (${n} veces)` : ""}`).join(", ");
     const modelos = Array.from(new Set(reg.map(r => r.modelo).filter(Boolean)));
-    const parrafo = reg.length
-      ? `En la elaboración de este documento se utilizó el asistente Romus para Microsoft Word, con el modelo de inteligencia artificial ${modelos.join(" y ") || (p.nombre + " · " + p.modelo)}, como apoyo en las siguientes tareas: ${usos}. Las referencias bibliográficas sugeridas provienen de la base académica abierta OpenAlex y fueron revisadas por el autor. Las propuestas generadas por la IA se tomaron como orientación; el análisis, las decisiones metodológicas y la redacción final son responsabilidad del autor.`
-      : `En la elaboración de este documento se dispuso del asistente Romus para Microsoft Word como herramienta de apoyo. Hasta la fecha no se registraron tareas realizadas con inteligencia artificial en este documento.`;
+    const escrito = reg.filter(r => r.palabras), pal = escrito.reduce((a, r) => a + r.palabras, 0);
+    const apartados = Array.from(new Set(escrito.map(r => r.apartado).filter(Boolean)));
+    const bases = Array.from(new Set(busquedas().map(b => b.base)));
+    const parrafos = reg.length ? [
+      `En este documento se usó Romus, un asistente para Microsoft Word${modelos.length ? `, con ${modelos.length === 1 ? "el modelo" : "los modelos"} de inteligencia artificial ${modelos.join(" y ")}` : ""}. Tareas registradas: ${usos}.`,
+      pal ? `La inteligencia artificial propuso cerca de ${pal.toLocaleString("es-CO")} palabras que se escribieron en el documento${apartados.length ? `, en ${apartados.map(a => `«${a}»`).join(", ")}` : ""}.` : "",
+      bases.length ? `Las búsquedas de literatura hechas con Romus se realizaron en ${bases.join(" y ")}.` : "",
+      "La inteligencia artificial no figura como autora: la responsabilidad del contenido es de quienes firman.",
+      "[Por confirmar por el autor: leí las fuentes que cito, revisé el texto propuesto por la IA y estas tareas son las que hice.]"
+    ].filter(Boolean) : ["No hay tareas con inteligencia artificial registradas por Romus en este documento.", "[Por confirmar por el autor: usos de otras herramientas de inteligencia artificial.]"];
+    const ya = (await Doc.leerParrafos()).some(p => Doc.esTitulo(p.estilo) && /^declaraci[oó]n de uso de (ia|inteligencia artificial)/i.test(p.texto.trim()));
+    await insertarSeccion("Declaración de uso de inteligencia artificial", parrafos, reg.length ? [["Fecha", "Tarea", "Apartado", "Detalle", "Modelo"]].concat(reg.slice(-40).map(r => [
+      new Date(r.fecha).toLocaleDateString("es-CO"), r.accion, r.apartado || "", r.detalle, r.modelo || ""])) : null);
+    ui.confirmar(`Agregué la declaración al final, con ${reg.length} ${reg.length === 1 ? "registro" : "registros"}. Lee la frase «Por confirmar» y complétala tú.${ya ? " Ya había una declaración anterior: bórrala." : ""}`);
+  }
+  async function insertarSeccion(titulo, parrafos, filas) {
     await Word.run(async (ctx) => {
       const body = ctx.document.body;
-      const h = body.insertParagraph("Declaración de uso de inteligencia artificial", "End"); h.styleBuiltIn = "Heading1";
-      body.insertParagraph(parrafo, "End").styleBuiltIn = "Normal";
-      if (reg.length) {
-        const filas = [["Fecha", "Tarea", "Detalle", "Origen"]].concat(reg.slice(-40).map(r => [
-          new Date(r.fecha).toLocaleDateString("es-CO"), r.accion, r.detalle, (ORIGENES[r.origen] || ORIGENES.modelo).txt.split(" · ")[0]
-        ]));
-        try {
-          const ultimo = body.insertParagraph("", "End");
-          const t = ultimo.insertTable(filas.length, 4, "After", filas);
-          try { t.headerRowCount = 1; } catch (e) { /* opcional */ }
-        } catch (e) { /* tablas no disponibles: queda el párrafo */ }
-      }
+      body.insertParagraph(titulo, "End").styleBuiltIn = "Heading1";
+      parrafos.forEach(p => { body.insertParagraph(p, "End").styleBuiltIn = "Normal"; });
+      if (filas) try {
+        const t = body.insertParagraph("", "End").insertTable(filas.length, filas[0].length, "After", filas);
+        try { t.headerRowCount = 1; } catch (e) { /* opcional */ }
+      } catch (e) { /* tablas no disponibles: quedan los párrafos */ }
       await ctx.sync();
     });
-    ui.confirmar(`Agregué la declaración de uso de IA al final, con ${reg.length} ${reg.length === 1 ? "registro" : "registros"}.`);
+  }
+
+  /* ---------- Transparencia: uso de IA y búsquedas, en un solo lugar ---------- */
+  const filasBusqueda = (l) => [["Fecha", "Base", "Búsqueda exacta", "Límites", "Orden", "Resultados", "Revisados"]].concat(l.map(b => [new Date(b.fecha).toLocaleDateString("es-CO"), b.base, b.consulta, b.limites, b.orden, b.total == null ? "" : String(b.total), String(b.vistas)]));
+  function descargar(nombre, texto, tipo) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nombre;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  // Un valor que empieza por = + - @ se ejecutaría como fórmula al abrirlo en Excel.
+  const csv = (filas) => "\ufeff" + filas.map(f => f.map(v => { const t = String(v == null ? "" : v); return `"${(/^[=+\-@\t]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; }).join(";")).join("\r\n");
+  function transparencia() {
+    const reg = leerRegistro().filter(r => !SIN_IA.has(r.origen)), bus = busquedas();
+    const c = el("div", "inv-cuerpo");
+    const boton = (t, fn, cls) => { const b = el("button", "boton " + (cls || "secundario"), t); b.type = "button"; b.onclick = fn; return b; };
+    const acciones = (...bs) => { const a = el("div", "inv-acciones"); a.append(...bs); c.appendChild(a); };
+    c.appendChild(el("div", "inv-sub", "Uso de IA"));
+    c.appendChild(el("p", "inv-nota", reg.length ? `${reg.length} ${reg.length === 1 ? "tarea registrada" : "tareas registradas"} en este documento. La declaración dice qué modelo usaste, para qué y en qué apartados.` : "Todavía no hay tareas con IA en este documento."));
+    acciones(boton("Agregar la declaración", () => ejecutar(declaracion), "primario"),
+      boton("Descargar registro", () => descargar("romus-uso-de-ia.csv", csv([["Fecha", "Tarea", "Apartado", "Palabras", "Detalle", "Modelo"]].concat(reg.map(r => [r.fecha, r.accion, r.apartado || "", r.palabras || "", r.detalle, r.modelo || ""]))), "text/csv")));
+    c.appendChild(el("div", "inv-sub", "Búsquedas de literatura"));
+    if (bus.length) {
+      const l = el("ul", "tr-busquedas");
+      bus.slice(-6).reverse().forEach(b => { const li = el("li"); li.append(el("b", "", b.consulta), el("small", "", `${new Date(b.fecha).toLocaleDateString("es-CO")} · ${b.base} · ${b.total == null ? "" : Number(b.total).toLocaleString("es-CO") + " resultados, "}${b.vistas} revisados · ${b.limites}`)); l.appendChild(li); });
+      c.appendChild(l);
+      acciones(boton(`Agregar la tabla (${bus.length})`, () => ejecutar(async () => { await insertarSeccion("Registro de búsquedas", [`Búsquedas de literatura hechas con Romus. Se registra la consulta exacta, los límites, la fecha y el número de resultados.`], filasBusqueda(bus)); ui.confirmar("Agregué la tabla de búsquedas al final del documento."); })),
+        boton("Descargar registro", () => descargar("romus-busquedas.csv", csv(filasBusqueda(bus)), "text/csv")));
+      c.appendChild(el("p", "inv-nota", "Sirve para que otro equipo repita estas búsquedas. No reemplaza una revisión sistemática: Romus revisa los primeros resultados de OpenAlex o Crossref, no Scopus, Web of Science ni PubMed."));
+    } else c.appendChild(el("p", "inv-nota", "Cuando Romus busque literatura, aquí quedarán la consulta exacta, la base, la fecha y los resultados."));
+    tarjeta("Transparencia", c);
   }
 
   /* ================= 7. Guía metodológica y modo tutorial ================= */
@@ -1402,6 +1445,7 @@ ${politica()}`;
     m = original.match(/^\s*(?:ay[uú]dame a\s+)?(?:idear|formular|plantear|convertir)\s*(?:un proyecto|una tesis|una investigaci[oó]n|una pregunta|la idea|mi idea)?\s*(?:sobre|de|acerca de|con|:)?\s*(.*)$/i);
     if (m && /^(ayudame a )?(idear|formular|plantear|convertir)/.test(n)) return tarea(() => idear(m[1], signal));
     if (/(declaracion|registro) (de )?(uso de )?(la )?(ia|inteligencia artificial)/.test(n)) return tarea(declaracion);
+    if (/^((abre|muestra|ver)( el| la)? )?(transparencia|registro de busquedas|mis busquedas)$/.test(n)) return () => transparencia();
     if (/^((abre|activa|inicia|quiero)( el)? )?asesor( de investigacion| metodologico)?$|^(ayudame|ayuda) con (mi|la) (investigacion|tesis|proyecto)$|^no se (por donde|como) (empezar|comenzar|iniciar)( mi (tesis|proyecto|investigacion))?$|^quiero (hacer|empezar) (una|mi) (tesis|investigacion|proyecto de investigacion)$/.test(n)) return () => asesor();
     // Guía y tutorial
     if (/^((inicia|empieza|abre|activa|comienza) (el )?)?(modo )?tutorial( de investigacion)?$|^ensename a investigar$/.test(n)) return () => iniciarTutorial();
@@ -1419,11 +1463,11 @@ ${politica()}`;
 
   return {
     NIVELES, ENFOQUES, ROLES, rol, fijarRol, nivel, fijarNivel, enfoque, fijarEnfoque, pintarAyudaNivel, cerrarResultado, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
-    insertarEstructura, idear, coherencia, literatura, citar, evaluarRubrica, declaracion,
+    insertarEstructura, idear, coherencia, literatura, citar, evaluarRubrica, declaracion, transparencia, busquedas, registrarBusqueda,
     preguntar, indiceGuia, mostrarTema, construir, asesor, iniciarTutorial, pasoTutorial, salirTutorial,
     _apa: apa, _verificar: verificar, citarObra, insertarEstructura, DESCRIPCIONES: GUIAS, _partirNombre: partirNombre, _aOracion: aOracion,
     // Utilidades compartidas con otros módulos (jurado.js)
     _resumenDe: resumenDe,
-    _h: { tarjeta, el, etiqueta, registrar, documentoNumerado, PRIORIDAD, pedirHerramienta, verificar, norm, ejecutar, irA, buscarOpenAlex, apa, claveDoc, docLeer, docGuardar, get ui() { return ui; } }
+    _h: { tarjeta, el, etiqueta, registrar, documentoNumerado, PRIORIDAD, pedirHerramienta, verificar, norm, ejecutar, irA, buscarOpenAlex, apa, claveDoc, docLeer, docGuardar, descargar, get ui() { return ui; } }
   };
 })();
