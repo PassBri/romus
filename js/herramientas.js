@@ -160,7 +160,7 @@ window.Herramientas = (function () {
     ["entregar", "sustentacion", "Simulacro de sustentación", "Romus hace de jurado por voz", "sustentacion", cmd("simulacro de sustentación")],
     ["entregar", "diapositivas", "Presentación", "PowerPoint con notas del orador y gráficos", "diapositivas", run(() => Presentacion.crear())],
     ["entregar", "articulo", "Tesis → artículo", "Borrador IMRyD y revistas", "articulo", run(() => Escritura.articulo())],
-    ["entregar", "usoia", "Uso de IA", "Declaración para tu universidad", "usoia", cmd("declaración de uso de IA")],
+    ["entregar", "usoia", "Transparencia", "Declaración de uso de IA y registro de tus búsquedas", "usoia", () => Inv.transparencia()],
     ["aprender", "guia", "Guía", "Dudas de metodología", "guia", cmd("abre la guía")],
     ["aprender", "teoria", "Teoría", "Libro de Brian Suárez", "teoria", cmd("abre la teoría")],
     ["aprender", "tutorial", "Tutorial", "Investigar paso a paso", "tutorial", cmd("modo tutorial")],

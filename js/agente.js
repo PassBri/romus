@@ -75,6 +75,20 @@ window.Agente = (function () {
     const hallados = [...String(texto).matchAll(/(\d+(?:[.,]\d+)?)\s?%/g), ...String(texto).matchAll(/\b[pnNtFrd]\s*[=<>]\s*(\d*[.,]?\d+)/g)];
     return Array.from(new Set(hallados.filter(m => !CONVENCION.has(num(m[1])) && !base.has(num(m[1]))).map(m => m[0].trim())));
   }
+  /** Cifras puestas junto a una cita [F…] que no están en el resumen de esa fuente (ni en el documento o el pedido). */
+  function cifrasAjenas(texto, ctx) {
+    const num = (x) => x.replace(",", ".").replace(/^\./, "0.");
+    const numeros = (t) => (String(t).match(/\d*[.,]?\d+/g) || []).map(num);
+    const propias = new Set(numeros(ctx.parrafos.map(p => p.texto).join(" ") + " " + ctx.dicho));
+    const malas = [];
+    String(texto).replace(/([.;!?]) +(?=[A-ZÁÉÍÓÚÑ¿¡])/g, "$1\n").split(/\n+/).forEach(o => {
+      const fs = idsEn(o).map(porId).filter(Boolean);
+      if (!fs.length || fs.some(f => !f.resumen)) return;
+      const suyas = new Set(numeros(fs.map(f => f.resumen + " " + f.titulo).join(" ")));
+      Array.from(o.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)).concat(Array.from(o.matchAll(/\b[pnNtFrd]\s*[=<>]\s*(\d*[.,]?\d+)/g))).forEach(m => { if (!suyas.has(num(m[1])) && !propias.has(num(m[1]))) malas.push(m[0].trim()); });
+    });
+    return Array.from(new Set(malas));
+  }
   const RE_TESIS = /planteamiento|problema de investigaci|objetivos?|marco (te[oó]rico|referencial|conceptual)|metodolog|hip[oó]tesis|justificaci[oó]n|antecedentes|estado del arte/i;
   const esTesis = (ps) => ps.filter(p => Doc.esTitulo(p.estilo) && RE_TESIS.test(p.texto)).length >= 1;
   const palabras = (t) => (String(t || "").match(/\S+/g) || []).length;
@@ -101,6 +115,8 @@ window.Agente = (function () {
     if (retiradas.length) throw new Error(`No escribí nada. ${retiradas.map(f => f.id).join(", ")} está retractada y no puede usarse como evidencia.`);
     const cifras = cifrasSinRespaldo(texto, ctx);
     if (cifras.length) throw new Error(`No escribí nada. Estas cifras no salen del documento, de una fuente ni de un cálculo: ${cifras.join("; ")}. Quítalas o deja «[dato por confirmar]».`);
+    const ajenas = cifrasAjenas(texto, ctx);
+    if (ajenas.length) throw new Error(`No escribí nada. Estas cifras no aparecen en el resumen de la fuente que citas junto a ellas: ${ajenas.join("; ")}. Corrige la cifra o la fuente.`);
     const nuevas = palabras(texto) - (opciones && opciones.reemplaza ? Math.round(palabras(opciones.reemplaza) * 1.3) : 0);
     if (tutor() && esTesis(ctx.parrafos) && nuevas > 35) throw new Error("No escribí nada: el estudiante está en modo Tutor y no se redactan apartados por él. Dale la guía en tu respuesta (preguntas, estructura, ejemplo de OTRO tema) o deja comentarios con «comentar».");
   }
@@ -242,6 +258,7 @@ window.Agente = (function () {
         if (/parrafo$/.test(d.posicion) && d.parrafo == null) throw new Error("Falta el número de párrafo.");
         const en = d.posicion === "inicio_documento" ? -1 : d.posicion === "despues_parrafo" ? d.parrafo : d.posicion === "antes_parrafo" ? d.parrafo - 1 : Infinity;
         await cambiar(ctx, en, () => Doc.insertarTexto({ posicion: d.posicion, parrafo: ctx.donde(d.parrafo), texto: conCitas(limpiar(d.texto)) }));
+        anotar(ctx, "Texto propuesto por la IA", d.texto, d.posicion === "inicio_documento" ? 0 : d.posicion === "final_documento" ? Infinity : d.posicion === "en_cursor" ? ctx.cursor : en + (d.posicion === "despues_parrafo" ? 1 : 0));
         await referenciar(d.texto, ctx);
         return { nota: plural(palabras(d.texto), "palabra", "palabras"), texto: "Escrito." };
       }
@@ -259,6 +276,7 @@ window.Agente = (function () {
         const perdidas = citasDe(antes).filter(c => !quedan.has(claveCita(c.autor, c.anio)));
         if (perdidas.length && !/quita|elimina|borra|sin citas?/i.test(ctx.pedido)) throw new Error(`No reescribí nada: tu versión pierde estas citas del autor: ${perdidas.map(c => `${c.autor} (${c.anio})`).join("; ")}. Consérvalas.`);
         await cambiar(ctx, d.parrafo_fin, () => Doc.reescribirParrafos(ctx.donde(d.parrafo_inicio), ctx.donde(d.parrafo_fin), conCitas(limpiar(d.texto_nuevo))));
+        anotar(ctx, "Texto reescrito por la IA", d.texto_nuevo, d.parrafo_inicio);
         await referenciar(d.texto_nuevo, ctx);
         return { nota: plural(d.parrafo_fin - d.parrafo_inicio + 1, "párrafo", "párrafos"), texto: "Reescrito." };
       }
@@ -271,6 +289,7 @@ window.Agente = (function () {
         const xs = d.correcciones || []; const todo = xs.map(x => x.correccion).join("\n");
         permitir(todo, ctx, { reemplaza: xs.map(x => x.original).join("\n") });
         const r = await Doc.aplicarCorrecciones(xs.map(x => Object.assign({ motivo: "" }, x, { parrafo: ctx.donde(x.parrafo), correccion: conCitas(limpiar(x.correccion)) })), "cambios");
+        if (r.aplicadas) anotar(ctx, "Cambios puntuales de la IA", todo, ctx.donde(xs[0].parrafo));
         await referenciar(todo, ctx); ctx.cambios += r.aplicadas; ctx.parrafos = await Doc.leerParrafos();
         return { nota: plural(r.aplicadas, "cambio", "cambios"), texto: `Apliqué ${r.aplicadas}.${r.fallidas.length ? ` No ubiqué: ${r.fallidas.map(f => `«${f.original}»`).join("; ")}.` : ""}` };
       }
@@ -327,6 +346,12 @@ window.Agente = (function () {
     if (delta && en !== Infinity) ctx.corridos.push({ en, delta });
     if (delta) ctx.renumerado = true;
     ctx.cambios++;
+  }
+  /** Anota qué escribió la IA y en qué apartado: es lo que piden las declaraciones de uso de IA. */
+  function anotar(ctx, tarea, texto, i) {
+    const nuevos = new Set(String(texto).split(/\n+/).map(l => l.replace(/^#{1,3}\s+/, "").trim()));
+    const t = ctx.parrafos.filter(p => p.i <= i && Doc.esTitulo(p.estilo) && !nuevos.has(p.texto.trim())).pop();
+    ctx.escrito.push({ tarea, apartado: t ? t.texto.trim().slice(0, 80) : "", palabras: palabras(texto) });
   }
   /** Agrega a «Referencias» las fuentes citadas (los documentos propios no traen todos los datos de la referencia). */
   async function referenciar(texto, ctx) {
@@ -391,8 +416,9 @@ Cómo respondes
    */
   async function resolver({ pedido, parrafos, sel, estadoSeleccion, historial, estilo, signal, acciones, alPaso }) {
     const previos = (historial || []).filter(m => m.role === "user").map(m => m.content).join("\n");
-    const ctx = { pedido, dicho: previos + "\n" + pedido, parrafos, signal, acciones, evidencia: "", cambios: 0, vistas: 0, corridos: [], renumerado: false, abrir: null, leer: null };
+    const ctx = { pedido, dicho: previos + "\n" + pedido, parrafos, signal, acciones, evidencia: "", cambios: 0, escrito: [], protegidos: 0, vistas: 0, corridos: [], renumerado: false, abrir: null, leer: null };
     // Número de párrafo de esta vuelta → número actual, tras los cambios ya hechos en la misma vuelta.
+    ctx.cursor = sel && sel.ini != null ? sel.ini : Infinity;
     ctx.donde = (i) => i == null ? i : ctx.corridos.reduce((n, c) => (i > c.en ? n + c.delta : n), i);
     const pasos = [];
     const avisar = () => { if (alPaso) alPaso(pasos); };
@@ -413,24 +439,28 @@ Cómo respondes
       let r;
       try {
         r = await IA.llamar({ system, messages: mensajes, tools, tool_choice: { type: ultima ? "none" : "auto" }, max_tokens: 8000, razonar: true }, signal);
+        if (r.protegidos > ctx.protegidos) {
+          if (!ctx.protegidos) pasos.unshift({ estado: "ok", nota: "" });
+          ctx.protegidos = r.protegidos; pasos[0].texto = `Oculté a la IA ${plural(r.protegidos, "dato personal", "datos personales")}`; avisar();
+        }
       } catch (e) {
         // Si la IA se corta a mitad (cupo, red), no se pierde lo encontrado.
         if (e.name === "AbortError" || e.sinClave || !ctx.vistas && !ctx.cambios) throw e;
         pasos.forEach(p => { if (p.estado === "va") p.estado = "mal"; });
-        return { texto: `No pude terminar la respuesta: ${e.message} ${ctx.vistas ? "Abajo te dejo las fuentes que alcancé a encontrar." : "Los cambios que ya hice siguen en tu documento."}`, pasos, cambios: ctx.cambios, dudosas: [], incompleto: true, sueltas: fuentes.slice(-Math.min(6, ctx.vistas)).map(f => f.id) };
+        return { texto: `No pude terminar la respuesta: ${e.message} ${ctx.vistas ? "Abajo te dejo las fuentes que alcancé a encontrar." : "Los cambios que ya hice siguen en tu documento."}`, pasos, cambios: ctx.cambios, dudosas: [], escrito: ctx.escrito, incompleto: true, sueltas: fuentes.slice(-Math.min(6, ctx.vistas)).map(f => f.id) };
       }
       const usos = IA.herramientasDe(r);
       const final = usos.find(u => u.nombre === "responder");
       const libre = final ? String(final.datos.texto || "") : IA.textoLibre(r);
       if (!usos.length || final) {
         texto = libre.trim();
-        const malas = citasSinRespaldo(texto, ctx);
-        if (malas.length && !reparada && !ultima) {
+        const malas = citasSinRespaldo(texto, ctx), ajenas = cifrasAjenas(texto, ctx);
+        if ((malas.length || ajenas.length) && !reparada && !ultima) {
           // Una sola oportunidad para corregir: buscar la fuente o retirar la cita.
           reparada = true;
           mensajes.push({ role: "assistant", content: r.content, _crudo: r.crudo });
-          mensajes.push({ role: "user", content: `COMPROBACIÓN DE ROMUS (el usuario no ve este mensaje): estas citas no tienen una fuente comprobada: ${malas.join("; ")}. Búscalas y cítalas con [F…], o quítalas. Vuelve a dar tu respuesta completa, sin mencionar esta comprobación.` });
-          pasos.push({ texto: "Quitando citas que no pude comprobar", estado: "ok" }); avisar();
+          mensajes.push({ role: "user", content: `COMPROBACIÓN DE ROMUS (el usuario no ve este mensaje): ${malas.length ? `estas citas no tienen una fuente comprobada: ${malas.join("; ")}. Búscalas y cítalas con [F…], o quítalas. ` : ""}${ajenas.length ? `estas cifras no aparecen en el resumen de la fuente que citas junto a ellas: ${ajenas.join("; ")}. Corrige la cifra o la fuente, o quítalas. ` : ""}Vuelve a dar tu respuesta completa, sin mencionar esta comprobación.` });
+          pasos.push({ texto: malas.length ? "Quitando citas que no pude comprobar" : "Corrigiendo cifras que no estaban en su fuente", estado: "ok" }); avisar();
           continue;
         }
         if (!texto && !reparada && !ultima && !ctx.cambios && !ctx.abrir) { reparada = true; mensajes.push({ role: "user", content: "Tu respuesta llegó vacía. Contesta al pedido." }); continue; }
@@ -474,7 +504,7 @@ Cómo respondes
 
     const dudosas = citasSinRespaldo(texto, ctx);
     if (!texto) texto = ctx.cambios ? "Listo, ya quedó en tu documento." : ctx.abrir ? "Te abro la herramienta." : "No logré una respuesta útil. Prueba a pedírmelo con otras palabras.";
-    return { texto, pasos, cambios: ctx.cambios, abrir: ctx.abrir, leer: ctx.leer, dudosas, incompleto: false };
+    return { texto, pasos, cambios: ctx.cambios, abrir: ctx.abrir, leer: ctx.leer, dudosas, ajenas: cifrasAjenas(texto, ctx), escrito: ctx.escrito, incompleto: false };
   }
 
   /* ================= Presentación ================= */
@@ -531,6 +561,7 @@ Cómo respondes
     let caja = null;
     pintarTexto(cuerpo, r.texto, (id) => { const x = caja && caja.querySelector(`[data-f="${id}"]`); if (x) { caja.open = true; x.open = true; x.scrollIntoView({ block: "nearest", behavior: "smooth" }); x.querySelector("summary").focus(); } });
     if (r.dudosas.length) { const a = el("p", "ag-duda", `Sin comprobar: ${r.dudosas.join("; ")}. No encontré una fuente real para esto; no lo cites.`); div.appendChild(a); }
+    if ((r.ajenas || []).length) div.appendChild(el("p", "ag-duda", `Revisa estas cifras: ${r.ajenas.join("; ")}. No aparecen en el resumen de la fuente citada.`));
     if (usadas.length) {
       caja = el("details", "ag-fuentes"); caja.open = usadas.length <= 3 || !!r.sueltas;
       caja.appendChild(el("summary", "", plural(usadas.length, "fuente real", "fuentes reales"))); usadas.forEach(f => caja.appendChild(tarjetaFuente(f))); div.appendChild(caja);

@@ -48,7 +48,8 @@ window.Fuentes = (function () {
     if (desde) p.filter = `from-pub-date:${desde}`;
     const r = await fetch(CR + "?" + new URLSearchParams(p), { signal });
     if (!r.ok) throw new Error(`Las bases académicas no responden ahora (Crossref ${r.status}). Inténtalo en unos minutos.`);
-    return ((await r.json()).message.items || []).map(desdeCrossref);
+    const m = (await r.json()).message;
+    return { obras: (m.items || []).map(desdeCrossref), total: m["total-results"] };
   }
   /** Algunas revistas registran los nombres en mayúsculas («DÍAZ SÁNCHEZ»): así saldrían en la cita. */
   const sinGritar = (n) => n && n.length > 4 && n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\s(De|Del|La|Las|Los|Y)(?=\s)/g, (m) => m.toLowerCase()) : n;
@@ -60,16 +61,26 @@ window.Fuentes = (function () {
   /** Busca obras. opciones: { desde: año, espanol, orden: "relevancia"|"citadas"|"recientes", n } */
   async function buscar(consulta, opciones, signal) {
     const o = opciones || {}, n = o.n || 8;
+    consulta = Privacidad.borrar(consulta);
+    if (!consulta) throw new Error("Escribe las palabras clave de la búsqueda.");
     const filtro = [TIPOS];
     if (o.desde) filtro.push(`from_publication_date:${o.desde}-01-01`);
     if (o.espanol) filtro.push("language:es");
     const p = { search: consulta, filter: filtro.join(","), "per-page": String(n), select: CAMPOS };
     if (o.orden === "citadas") p.sort = "cited_by_count:desc";
     if (o.orden === "recientes") p.sort = "publication_date:desc";
-    try { return { base: "OpenAlex", obras: utiles((await openalex("/works", p, signal)).results || []) }; }
+    const limites = [o.desde ? `desde ${o.desde}` : "", o.espanol ? "solo en español" : "", "artículos, revisiones, libros, capítulos y tesis"].filter(Boolean).join("; ");
+    const orden = { citadas: "más citadas", recientes: "más recientes" }[o.orden] || "relevancia";
+    try {
+      const j = await openalex("/works", p, signal), obras = utiles(j.results || []);
+      anotar({ base: "OpenAlex", consulta, limites, orden, total: (j.meta || {}).count, vistas: obras.length });
+      return { base: "OpenAlex", obras };
+    }
     catch (e) {
       if (e.name === "AbortError") throw e;
-      return { base: "Crossref", obras: utiles(await crossref(consulta, o.desde, n, signal)) };
+      const r = await crossref(consulta, o.desde, n, signal), obras = utiles(r.obras);
+      anotar({ base: "Crossref", consulta, limites: o.desde ? `desde ${o.desde}` : "sin límites", orden: "relevancia", total: r.total, vistas: obras.length });
+      return { base: "Crossref", obras };
     }
   }
 
@@ -78,8 +89,12 @@ window.Fuentes = (function () {
     const w = corto(id);
     if (!/^W\d+$/.test(w)) throw new Error("Esta fuente viene de Crossref y no tiene red de citas. Búscala por su título.");
     const j = await openalex("/works", { filter: (direccion === "referencias" ? "cited_by:" : "cites:") + w, sort: "cited_by_count:desc", "per-page": "8", select: CAMPOS }, signal);
-    return utiles(j.results || []);
+    const obras = utiles(j.results || []);
+    anotar({ base: "OpenAlex", consulta: `${direccion === "referencias" ? "Referencias de" : "Obras que citan a"} ${w}`, limites: "sin límites", orden: "más citadas", total: (j.meta || {}).count, vistas: obras.length });
+    return obras;
   }
+  /** Registro de búsquedas (PRISMA-S): con él, otro equipo puede repetirlas. */
+  function anotar(x) { try { Inv.registrarBusqueda(x); } catch (e) { /* sin documento */ } }
 
   return { pedir, buscar, red, desdeCrossref, doiLimpio, corto };
 })();

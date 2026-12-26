@@ -305,8 +305,15 @@ Reglas:
 
   const NO_SOPORTA_HERRAMIENTAS = /tool|function.?call|not support|unsupported|unknown parameter|required/i;
 
-  /** Llama al proveedor activo. Recibe y devuelve siempre el formato interno (estilo Claude). */
+  /** Llama al proveedor activo, sin datos personales. Recibe y devuelve siempre el formato interno (estilo Claude).
+      «crudo» es la respuesta tal como llegó: así se devuelve en el turno siguiente. */
   async function llamar(cuerpo, signal, perfilForzado) {
+    if (!Privacidad.activa(perfilForzado || Config.perfil())) return enviar(cuerpo, signal, perfilForzado);
+    const t = Privacidad.tapar(cuerpo);
+    const r = await enviar(t.cuerpo, signal, perfilForzado);
+    return Object.assign({}, r, { content: Privacidad.destapar(r.content), protegidos: t.datos });
+  }
+  async function enviar(cuerpo, signal, perfilForzado) {
     const perfil = perfilForzado || Config.perfil();
     const prov = Config.proveedorDe(perfil);
     if (Config.faltaClave(perfil)) {
@@ -333,13 +340,14 @@ Reglas:
       peticion.max_tokens = Math.max(16000, c.max_tokens || 0);
       if (/claude-(3|haiku-4|sonnet-4-|opus-4-[01])/.test(perfil.modelo) && c.max_tokens) peticion.max_tokens = c.max_tokens;
       delete peticion.razonar;
-      peticion.messages = (peticion.messages || []).map(m => ({ role: m.role, content: m.content }));
+      peticion.messages = (peticion.messages || []).map(m => ({ role: m.role, content: m._crudo ? m._crudo.content : m.content }));
       try {
         respuesta = await pedir(base(perfil.url) + "/messages", { method: "POST", signal, headers: cabeceras(prov, perfil), body: JSON.stringify(peticion) }, prov, perfil);
       } catch (e) {
-        if (reintentarSinForzar(e)) return llamar(cuerpo, signal, perfilForzado);
+        if (reintentarSinForzar(e)) return enviar(cuerpo, signal, perfilForzado);
         throw e;
       }
+      respuesta.crudo = { role: "assistant", content: respuesta.content };
     } else {
       try {
         const j = await pedir(base(perfil.url) + "/chat/completions", { method: "POST", signal, headers: cabeceras(prov, perfil), body: JSON.stringify(aOpenAI(c, perfil, prov)) }, prov, perfil);
@@ -350,13 +358,13 @@ Reglas:
           const actual = ESFUERZO_GEMINI[perfil.modelo];
           if (actual !== "") {
             ESFUERZO_GEMINI[perfil.modelo] = actual === "low" ? "" : "low";
-            return llamar(cuerpo, signal, perfilForzado);
+            return enviar(cuerpo, signal, perfilForzado);
           }
         }
-        if (reintentarSinForzar(e)) return llamar(cuerpo, signal, perfilForzado);
+        if (reintentarSinForzar(e)) return enviar(cuerpo, signal, perfilForzado);
         // Si el modelo no admite herramientas, se reintenta automáticamente en modo básico.
         if (!basico && cuerpo.tools && e.status === 400 && NO_SOPORTA_HERRAMIENTAS.test(e.detalle || "")) {
-          const r = await llamar(cuerpo, signal, Object.assign({}, perfil, { modoBasico: true }));
+          const r = await enviar(cuerpo, signal, Object.assign({}, perfil, { modoBasico: true }));
           if (!perfilForzado) { Config.perfil().modoBasico = true; Config.guardar(); } // recordarlo para la próxima vez
           return r;
         }

@@ -13,7 +13,7 @@ Di «Ok Romus» y trabaja tu documento hablando: leer, corregir, redactar, dar f
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.11.0-185abd" alt="versión 3.11.0">
+  <img src="https://img.shields.io/badge/versión-3.12.0-185abd" alt="versión 3.12.0">
   <img src="https://img.shields.io/badge/Word-web%20·%20Windows%20·%20Mac-2b579a" alt="Word web, Windows y Mac">
   <img src="https://img.shields.io/badge/IA-Claude%20·%20GPT%20·%20Gemini%20·%20local-c239b3" alt="IA compatible">
   <img src="https://img.shields.io/badge/idioma-español-ffc43c" alt="Español">
@@ -330,6 +330,8 @@ Romus funciona con **cualquier IA que tenga API**. En *Ajustes → IA en uso →
 
 ## Privacidad
 
+- Si vas a usar Romus en una universidad o un grupo de investigación, lee la **[ficha para instituciones](INSTITUCIONES.md)**.
+- Antes de enviar texto a una IA en la nube, Romus oculta correos, teléfonos, documentos de identidad y los nombres que indiques en *Ajustes → Datos personales*. No descubre nombres por sí solo.
 - Las claves se guardan **solo en tu equipo** (almacenamiento local de Word) y viajan directamente al proveedor que elegiste. No hay servidor intermedio.
 - El texto del documento se envía a la IA **solo cuando das una orden que la necesita**. La lectura en voz alta funciona sin enviar nada.
 - En Word de escritorio, el audio de cada frase se envía a la IA de transcripción que conectaste. Con una IA local no sale nada de tu equipo, salvo la voz si usas el oído propio.
@@ -396,6 +398,12 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 - **Voces de tu tesis**: Romus identifica a quiénes toca tu investigación (participantes, docentes, familias, institución, jurado, financiador en posdoctorado) y les hace tu pregunta. Responden desde su lugar para que anticipes objeciones; siempre se marca como simulación, no como datos. Con un toque llevas sus objeciones al Comité de asesores.
 - **Tesis largas sin títulos**: si una sección es muy larga o el documento no tiene títulos, Romus la parte en bloques y lee también su parte media, no solo el comienzo y el cierre.
 - Ideas inspiradas en el motor de informes de [MiroFish](https://github.com/666ghj/MiroFish) (licencia AGPL-3.0); no se copió su código: se reescribieron para Romus.
+
+### v3.12 · Para universidades y equipos
+- **Datos personales**: oculta a la IA correos, teléfonos, documentos de identidad y los nombres que indiques.
+- **Transparencia**: declaración de uso de IA con modelo, apartados y palabras, y registro de búsquedas que otro equipo puede repetir.
+- **Equipo**: la biblioteca viaja en el documento, se exporta en RIS y la configuración se comparte sin claves.
+- **Cifras**: no atribuye a un estudio la cifra de otro.
 
 ### v3.11 · Romus investiga contigo
 - **Agente de investigación**: el chat trabaja en varios pasos y contesta con lo que encontró, con citas que se pueden tocar para ver la fuente.

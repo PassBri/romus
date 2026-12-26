@@ -153,9 +153,12 @@ window.Conexion = (function () {
 
   /* ---------- 3. Respaldo de la configuración ---------- */
   const CAMPOS = ["perfiles", "perfilActivo", "perfilVoz", "nivelInvestigacion", "enfoqueInvestigacion", "datosProyecto", "codigoPro", "idioma", "vozURI", "estilo", "velocidad", "tono", "modoAyuda", "minutosSustentacion"];
-  function exportar() {
+  /** sinClaves: para dar a un grupo la misma configuración sin entregar claves ni datos del proyecto propio. */
+  const PRIVADOS = ["datosProyecto", "codigoPro", "perfilVoz"];
+  function exportar(sinClaves) {
     const c = Config.get(), o = { v: 1, fecha: new Date().toISOString().slice(0, 10) };
-    CAMPOS.forEach(k => { if (c[k] !== undefined) o[k] = c[k]; });
+    CAMPOS.forEach(k => { if (c[k] !== undefined && !(sinClaves && PRIVADOS.includes(k))) o[k] = c[k]; });
+    if (sinClaves) o.perfiles = (o.perfiles || []).map(p => { const q = Object.assign({}, p); delete q.apiKey; return q; });
     return "ROMUS1-" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   }
   function importar(codigo) {
@@ -167,7 +170,7 @@ window.Conexion = (function () {
     const c = Config.get(), cambios = {};
     // Se suman las IA del respaldo a las que ya hay (no se borra nada); si coincide el proveedor, se actualiza.
     const perfiles = c.perfiles.filter(p => p.apiKey || !Config.proveedorDe(p).clave);
-    o.perfiles.forEach(np => { const k = perfiles.findIndex(p => p.proveedor === np.proveedor && p.url === np.url); if (k >= 0) perfiles[k] = Object.assign({}, perfiles[k], np, { id: perfiles[k].id }); else perfiles.push(np); });
+    o.perfiles.forEach(np => { const k = perfiles.findIndex(p => p.proveedor === np.proveedor && p.url === np.url); if (k >= 0) perfiles[k] = Object.assign({}, perfiles[k], np, { id: perfiles[k].id }); else perfiles.push(Object.assign({ apiKey: "" }, np)); });
     cambios.perfiles = perfiles;
     const activo = o.perfiles.find(p => p.id === o.perfilActivo) || o.perfiles[0];
     cambios.perfilActivo = (perfiles.find(p => p.proveedor === activo.proveedor && p.url === activo.url) || perfiles[0]).id;

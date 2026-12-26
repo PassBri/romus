@@ -6,7 +6,7 @@
   <title>Romus</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script>/* Word virtual (demo.html): reemplaza Office.js por la simulación */ if (/[?&]demo=1(&|$)/.test(location.search)) document.write('<script src="demo/office-demo.js?v=2"><\/script>');</script>
-  <link rel="stylesheet" href="css/taskpane.css?v=3.11.0">
+  <link rel="stylesheet" href="css/taskpane.css?v=3.12.0">
 </head>
 <body>
   <div id="app">
@@ -300,6 +300,7 @@
         <p class="nota">Guarda tus IA, claves, nivel, enfoque y datos del proyecto para no volver a configurarlos (otro computador, caché de Word limpiada…). <b>El respaldo incluye tus claves: guárdalo en privado.</b></p>
         <div class="fila">
           <button id="btnCopiarRespaldo" class="boton secundario" type="button">Copiar código</button>
+          <button id="btnCompartirConfig" class="boton secundario" type="button">Copiar sin claves (para tu equipo)</button>
           <button id="btnDescargarRespaldo" class="boton secundario" type="button">Descargar archivo</button>
         </div>
         <label class="campo">Restaurar un respaldo
@@ -307,6 +308,13 @@
           <label class="enlace-sutil archivo">o cargar el archivo<input id="filRespaldo" type="file" accept=".txt,text/plain" hidden></label>
         </label>
         <p id="notaRespaldo" class="nota"></p>
+
+        <h3>Datos personales</h3>
+        <label class="interruptor"><input type="checkbox" id="chkProteger"><span class="riel"></span><span>Ocultar a la IA correos, teléfonos y documentos de identidad (recomendado)</span></label>
+        <label class="campo">Nombres que también debe ocultar
+          <textarea id="txtNombres" rows="3" placeholder="Un nombre por línea: participantes, colegio, empresa…" spellcheck="false"></textarea>
+          <small>Romus no descubre nombres por sí solo: escríbelos aquí. En Word los verás normales; la IA recibe una marca como [PERSONA-1]. No se aplica al audio.</small>
+        </label>
 
         <h3>Asesor de investigación</h3>
         <label class="campo">Clave gratuita de OpenAlex (opcional)
@@ -401,7 +409,7 @@
         <div class="fila">
           <button id="btnBorrarHistorial" class="boton secundario">Borrar conversación</button>
         </div>
-        <p class="nota">Romus para Word v3.11 · Los textos se envían a la IA que elijas solo cuando das un comando que la usa.</p>
+        <p class="nota">Romus para Word v3.12 · Los textos se envían a la IA que elijas solo cuando das un comando que la usa.</p>
       </div>
     </div>
 
@@ -500,42 +508,43 @@
     </div>
   </div>
 
-  <script src="js/compat.js?v=3.11.0"></script>
-  <script src="js/config.js?v=3.11.0"></script>
-  <script src="js/voz.js?v=3.11.0"></script>
-  <script src="js/escucha.js?v=3.11.0"></script>
-  <script src="js/orbe.js?v=3.11.0"></script>
-  <script src="js/romus.js?v=3.11.0"></script>
-  <script src="js/ia.js?v=3.11.0"></script>
-  <script src="js/conexion.js?v=3.11.0"></script>
-  <script src="js/documento.js?v=3.11.0"></script>
-  <script src="js/panel.js?v=3.11.0"></script>
-  <script src="js/guia.js?v=3.11.0"></script>
-  <script src="js/teoria.js?v=3.11.0"></script>
-  <script src="js/fuentes.js?v=3.11.0"></script>
-  <script src="js/investigacion.js?v=3.11.0"></script>
-  <script src="js/jurado.js?v=3.11.0"></script>
-  <script src="js/asesor.js?v=3.11.0"></script>
-  <script src="js/comite.js?v=3.11.0"></script>
-  <script src="js/datos.js?v=3.11.0"></script>
-  <script src="js/docx.js?v=3.11.0"></script>
-  <script src="js/formato.js?v=3.11.0"></script>
-  <script src="js/citas.js?v=3.11.0"></script>
-  <script src="js/apa.js?v=3.11.0"></script>
-  <script src="js/instrumentos.js?v=3.11.0"></script>
-  <script src="js/biblioteca.js?v=3.11.0"></script>
-  <script src="js/escritura.js?v=3.11.0"></script>
-  <script src="js/revision.js?v=3.11.0"></script>
-  <script src="js/presentacion.js?v=3.11.0"></script>
-  <script src="vendor/jszip.min.js?v=3.11.0"></script>
-  <script src="js/archivos.js?v=3.11.0"></script>
-  <script src="js/avanzado.js?v=3.11.0"></script>
-  <script src="js/evidencia.js?v=3.11.0"></script>
-  <script src="js/idea.js?v=3.11.0"></script>
-  <script src="js/reporte.js?v=3.11.0"></script>
-  <script src="js/herramientas.js?v=3.11.0"></script>
-  <script src="js/agente.js?v=3.11.0"></script>
-  <script src="js/inicio.js?v=3.11.0"></script>
-  <script src="js/app.js?v=3.11.0"></script>
+  <script src="js/compat.js?v=3.12.0"></script>
+  <script src="js/config.js?v=3.12.0"></script>
+  <script src="js/voz.js?v=3.12.0"></script>
+  <script src="js/escucha.js?v=3.12.0"></script>
+  <script src="js/orbe.js?v=3.12.0"></script>
+  <script src="js/romus.js?v=3.12.0"></script>
+  <script src="js/privacidad.js?v=3.12.0"></script>
+  <script src="js/ia.js?v=3.12.0"></script>
+  <script src="js/conexion.js?v=3.12.0"></script>
+  <script src="js/documento.js?v=3.12.0"></script>
+  <script src="js/panel.js?v=3.12.0"></script>
+  <script src="js/guia.js?v=3.12.0"></script>
+  <script src="js/teoria.js?v=3.12.0"></script>
+  <script src="js/fuentes.js?v=3.12.0"></script>
+  <script src="js/investigacion.js?v=3.12.0"></script>
+  <script src="js/jurado.js?v=3.12.0"></script>
+  <script src="js/asesor.js?v=3.12.0"></script>
+  <script src="js/comite.js?v=3.12.0"></script>
+  <script src="js/datos.js?v=3.12.0"></script>
+  <script src="js/docx.js?v=3.12.0"></script>
+  <script src="js/formato.js?v=3.12.0"></script>
+  <script src="js/citas.js?v=3.12.0"></script>
+  <script src="js/apa.js?v=3.12.0"></script>
+  <script src="js/instrumentos.js?v=3.12.0"></script>
+  <script src="js/biblioteca.js?v=3.12.0"></script>
+  <script src="js/escritura.js?v=3.12.0"></script>
+  <script src="js/revision.js?v=3.12.0"></script>
+  <script src="js/presentacion.js?v=3.12.0"></script>
+  <script src="vendor/jszip.min.js?v=3.12.0"></script>
+  <script src="js/archivos.js?v=3.12.0"></script>
+  <script src="js/avanzado.js?v=3.12.0"></script>
+  <script src="js/evidencia.js?v=3.12.0"></script>
+  <script src="js/idea.js?v=3.12.0"></script>
+  <script src="js/reporte.js?v=3.12.0"></script>
+  <script src="js/herramientas.js?v=3.12.0"></script>
+  <script src="js/agente.js?v=3.12.0"></script>
+  <script src="js/inicio.js?v=3.12.0"></script>
+  <script src="js/app.js?v=3.12.0"></script>
 </body>
 </html>

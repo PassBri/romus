@@ -279,6 +279,64 @@ const comprobador = (lineas) => (cond, nombre, detalle) => { total++; if (cond) 
     await s.cerrar();
   });
 
+  bloque("Universidades: datos personales", async (ok) => {
+    const DATOS = TESIS.slice(0, 2).concat([P("María Quintero, C.C. 1.098.765.432, correo maria@colegio.edu.co y celular 315 482 9917, teme al recreo."), P("Participaron 1200 estudiantes en 2019-2020 (López, 2020). https://doi.org/10.1234/3154829917")], TESIS.slice(3));
+    const op = { guion: [{ usos: [["reescribir_parrafos", { parrafo_inicio: 2, parrafo_fin: 2, texto_nuevo: "[PERSONA-1] ([CORREO-1], [DOCUMENTO-1], [TELEFONO-1]) siente temor en el recreo." }]] }, { texto: "Listo, [PERSONA-1]." }] };
+    const s = await panel(DATOS, { nivelInvestigacion: "maestria", modoAyuda: "coautor", nombresProtegidos: "maría quintero\nColegio Sol" }, op);
+    await pide(s.pg, "Haz más formal el segundo párrafo");
+    const enviado = JSON.stringify(s.registro.map(r => r.cuerpo));
+    ok(!/1\.098\.765|maria@|315 482|Quintero/.test(enviado), "La IA no recibe nombre, cédula, correo ni celular");
+    ok(/1200 estudiantes en 2019-2020/.test(enviado) && /10\.1234\/3154829917/.test(enviado), "Las cifras del estudio y los DOI viajan intactos");
+    ok((await docu(s.pg))[2] === "María Quintero (maria@colegio.edu.co, 1.098.765.432, 315 482 9917) siente temor en el recreo.", "En Word quedan los datos originales", (await docu(s.pg))[2]);
+    ok(s.registro[1].cuerpo.messages.slice(-2)[0].content[0].input.texto_nuevo.startsWith("[PERSONA-1]"), "La respuesta de la IA se le devuelve tal como llegó");
+    const t = await chat(s.pg); ok(/Listo, María Quintero/.test(t) && /Oculté a la IA 4 datos/.test(await s.pg.evaluate(() => document.querySelector(".ag-pasos").textContent)), "El chat muestra el nombre real y avisa cuántos datos ocultó", t);
+    ok(await s.pg.evaluate(() => Privacidad.activa({ url: "http://localhost:11434/v1" }) === false && Privacidad.activa({ url: "https://api.openai.com/v1" }) === true), "Con una IA en el propio equipo no hace falta ocultar");
+    ok(await s.pg.evaluate(() => Privacidad.borrar("miedo recreo maria@colegio.edu.co")) === "miedo recreo", "Los buscadores tampoco reciben datos personales");
+    await s.cerrar();
+  });
+
+  bloque("Universidades: transparencia y reproducibilidad", async (ok) => {
+    const s = await panel(TESIS, { nivelInvestigacion: "maestria", modoAyuda: "coautor" }, { openalex: obras, guion: [
+      { usos: [["buscar_literatura", { consulta: "juego cooperativo", desde: 2018 }]] },
+      { usos: [["insertar_texto", { posicion: "despues_parrafo", parrafo: 2, texto: "El juego cooperativo mejoró la convivencia un 37 % [F1]." }]] }, { texto: "Agregado [F1]." }] });
+    await pide(s.pg, "Agrega evidencia al planteamiento");
+    const b = await s.pg.evaluate(() => Inv.busquedas());
+    ok(b.length === 1 && b[0].base === "OpenAlex" && b[0].consulta === "juego cooperativo" && b[0].total === 2 && /desde 2018/.test(b[0].limites) && b[0].fecha, "Cada búsqueda queda con base, consulta, límites, fecha y resultados", b);
+    await s.pg.evaluate(() => Inv.declaracion()); await espera(s.pg, 300);
+    const d = (await docu(s.pg)).join("\n");
+    ok(/propuso cerca de \d+ palabras/.test(d) && /«Planteamiento del problema»/.test(d), "La declaración dice cuánto escribió la IA y en qué apartado", d.slice(-900));
+    ok(/Por confirmar por el autor/.test(d) && !/fueron revisadas por el autor/.test(d), "La declaración no afirma lo que Romus no puede saber");
+    await s.pg.evaluate(() => { RomusUI.irPestana("investigar"); Herramientas.ejecutar("usoia"); }); await espera(s.pg, 300);
+    ok(/juego cooperativo/.test(await resultado(s.pg)) && /No reemplaza una revisión sistemática/.test(await resultado(s.pg)), "Transparencia reúne uso de IA y búsquedas");
+    await s.cerrar();
+  });
+
+  bloque("Universidades: trabajo en equipo", async (ok) => {
+    const s = await panel(TESIS, {}, { openalex: obras });
+    const r = await s.pg.evaluate(async () => {
+      const w = (await Fuentes.buscar("juego", {}, new AbortController().signal)).obras[0];
+      Biblio.guardarObra(Object.assign(Inv._h.apa(w), { resumen: "Mejoró un 37 %" }));
+      Object.keys(localStorage).filter(k => /^romus\.biblio/.test(k)).forEach(k => localStorage.removeItem(k)); // otro equipo: solo tiene el documento
+      const otra = Biblio.todas(), ris = Biblio.aRIS(otra), vuelta = Biblio.parsearRIS(ris);
+      const cod = Conexion.exportar(true); const plano = atob(cod.replace("ROMUS1-", ""));
+      Conexion.importar(cod);
+      return { n: otra.length, ris, vuelta: vuelta[0], plano, clave: Config.perfil().apiKey };
+    });
+    ok(r.n === 1, "La biblioteca viaja dentro del documento");
+    ok(/TY {2}- JOUR/.test(r.ris) && /AU {2}- Pérez, A\./.test(r.ris) && /DO {2}- 10\.1\/uno/.test(r.ris) && r.vuelta.titulo === "Juego cooperativo", "Exporta RIS y se puede volver a importar", r.ris);
+    ok(!/prueba/.test(r.plano) && r.clave === "prueba", "La configuración para el equipo no lleva claves ni borra la de quien la recibe", r.plano);
+    await s.cerrar();
+  });
+
+  bloque("Agente: cifra atribuida a otra fuente", async (ok) => {
+    const s = await panel(TESIS, { modoAyuda: "coautor", nivelInvestigacion: "maestria" }, { openalex: (r) => RESP(r, { meta: { count: 2 }, results: [["W1", "Ana Pérez", "Uno", "37"], ["W2", "Luis Gil", "Dos", "64"]].map(([id, a, t, n]) => ({ id: "https://openalex.org/" + id, doi: "https://doi.org/10.1/" + id, display_name: t, publication_year: 2021, authorships: [{ author: { display_name: a } }], abstract_inverted_index: { "Mejoró": [0], [n]: [1], "%": [2] } })) }),
+      guion: [{ usos: [["buscar_literatura", { consulta: "juego" }]] }, { usos: [["insertar_texto", { posicion: "despues_parrafo", parrafo: 2, texto: "Mejoró un 64 % [F1]." }]] }, { texto: "Mejoró un 64 % [F1]." }, { texto: "Mejoró un 37 % [F1] y un 64 % [F2]." }] });
+    await pide(s.pg, "¿Qué se sabe del juego cooperativo?");
+    ok(/No escribí nada/.test(devuelto(s.registro[2])) && /64 %/.test(devuelto(s.registro[2])), "No escribe la cifra de una fuente citando otra");
+    ok(s.registro.length === 4 && /37 %/.test(await chat(s.pg)), "En el chat también la hace corregir", await chat(s.pg));
+    await s.cerrar();
+  });
+
   const cola = BLOQUES.slice();
   await Promise.all([0, 1, 2].map(async () => {
     while (cola.length) {

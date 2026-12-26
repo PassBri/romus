@@ -693,7 +693,8 @@
     if (Voz.recordarDicho) Voz.recordarDicho(plano);
     if (estado.burbuja) enviarBurbuja({ tipo: "texto", quien: "ia", texto: plano });
     if (pestanaActual() === "inicio") globo.scrollIntoView({ block: "start" }); else marcarPestana("inicio");
-    Inv.registrar(r.cambios ? "Cambios en el documento" : "Consulta a la IA", comando, "modelo");
+    if (r.escrito.length) r.escrito.forEach(x => Inv.registrar(x.tarea, comando, "modelo", { apartado: x.apartado, palabras: x.palabras }));
+    else Inv.registrar(r.cambios ? "Cambios en el documento" : "Consulta a la IA", comando, "modelo");
     estado.historial.push({ role: "user", content: mensajeUsuario }, { role: "assistant", content: r.texto });
     if (estado.historial.length > 16) estado.historial = estado.historial.slice(-16);
     ocupar(false);
@@ -1273,6 +1274,7 @@
     $("selIdioma").innerHTML = Config.IDIOMAS.map(i => `<option value="${i.id}">${i.nombre}</option>`).join("");
     $("selIdioma").value = c.idioma;
     $("chkLeerRespuestas").checked = c.leerRespuestas;
+    $("chkProteger").checked = c.protegerDatos !== false; $("txtNombres").value = c.nombresProtegidos || "";
     $("inpOpenAlex").value = c.claveOpenAlex || "";
     $("chkControlCambios").checked = c.controlCambios;
     $("chkAutoenviar").checked = c.autoenviarDictado;
@@ -1486,6 +1488,11 @@
       try { await navigator.clipboard.writeText(cod); nota("Copié el código de respaldo. Pégalo en un lugar privado (por ejemplo, una nota personal)."); }
       catch (e) { $("inpRespaldo").value = cod; $("inpRespaldo").select(); nota("Selecciona y copia el código que puse en la casilla (Ctrl + C)."); }
     });
+    $("btnCompartirConfig").addEventListener("click", async () => {
+      const cod = Conexion.exportar(true);
+      try { await navigator.clipboard.writeText(cod); nota("Copié la configuración sin claves. Cada persona la restaura y pone su propia clave."); }
+      catch (e) { $("inpRespaldo").value = cod; $("inpRespaldo").select(); nota("Selecciona y copia el código que puse en la casilla (Ctrl + C)."); }
+    });
     $("btnDescargarRespaldo").addEventListener("click", () => { Conexion.descargarRespaldo(); nota("Descargué el archivo de respaldo. Guárdalo en un lugar privado."); });
     const restaurar = (codigo, donde) => { try { const r = Conexion.importar(codigo); donde(`Listo: restauré ${r.ias} ${r.ias === 1 ? "IA" : "IA guardadas"} y tus datos.`); } catch (e) { donde(e.message); } };
     $("btnImportarRespaldo").addEventListener("click", () => restaurar($("inpRespaldo").value, nota));
@@ -1650,6 +1657,8 @@
     }));
     $("btnCrearProyecto").addEventListener("click", () => Asesor.nuevoProyecto());
     $("btnMiProyecto").addEventListener("click", () => Inv._h.ejecutar(Asesor.miProyecto));
+    $("chkProteger").addEventListener("change", (e) => Config.set({ protegerDatos: e.target.checked }));
+    $("txtNombres").addEventListener("change", (e) => Config.set({ nombresProtegidos: e.target.value.trim() }));
     $("inpOpenAlex").addEventListener("change", (e) => Config.set({ claveOpenAlex: e.target.value.trim() }));
     $("selModoAyuda").addEventListener("change", (e) => Config.set({ modoAyuda: e.target.value }));
     $("inpCodigoPro").addEventListener("input", (e) => {

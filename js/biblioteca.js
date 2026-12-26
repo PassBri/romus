@@ -9,8 +9,21 @@ window.Biblio = (function () {
   const H = () => Inv._h;
   const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
   const clave = () => "romus.biblio." + H().claveDoc();
-  function todas() { try { return JSON.parse(localStorage.getItem(clave()) || "[]"); } catch (e) { return []; } }
-  function guardarTodas(xs) { try { localStorage.setItem(clave(), JSON.stringify(xs)); } catch (e) { /* sin almacenamiento */ } }
+  /* La biblioteca viaja dentro del .docx: quien abra el documento tiene las mismas fuentes y fichas.
+     En el equipo queda una copia; manda la más reciente. */
+  const MAX_DOC = 1500000; // caracteres: no hace pesado el documento
+  function todas() {
+    let local = null; try { local = JSON.parse(localStorage.getItem(clave()) || "null"); } catch (e) { /* sin almacenamiento */ }
+    if (Array.isArray(local)) local = { t: 0, xs: local }; // formato anterior
+    const doc = H().docLeer("romus.biblio");
+    const g = doc && Array.isArray(doc.xs) && (!local || doc.t >= local.t) ? doc : local;
+    return g ? g.xs.slice() : [];
+  }
+  function guardarTodas(xs) {
+    const g = { t: Date.now(), xs };
+    try { localStorage.setItem(clave(), JSON.stringify(g)); } catch (e) { /* sin almacenamiento */ }
+    if (JSON.stringify(xs).length <= MAX_DOC) H().docGuardar("romus.biblio", g);
+  }
   const id = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function agregar(e) {
@@ -19,7 +32,7 @@ window.Biblio = (function () {
     xs.push(Object.assign({ id: id(), creada: new Date().toISOString() }, e));
     guardarTodas(xs); return true;
   }
-  function guardarObra(w) { return agregar({ texto: w.texto, cita: w.cita, cursivas: w.fuente ? [w.fuente] : [], titulo: w.titulo, autores: w.autores || [], anio: String(w.anio || ""), fuente: w.fuente || "", doi: w.doi || "", resumen: w.resumen || "", origen: "OpenAlex" }); }
+  function guardarObra(w) { return agregar({ texto: w.texto, cita: w.cita, cursivas: w.fuente ? [w.fuente] : [], titulo: w.titulo, autores: w.autores || [], anio: String(w.anio || ""), fuente: w.fuente || "", doi: w.doi || "", resumen: w.resumen || "", nombres: w.nombres, datos: w.biblio, origen: "OpenAlex" }); }
   function guardarRef(r) { return agregar(Object.assign({ origen: "APA" }, r)); }
 
   /* ---------- Importar RIS y BibTeX ---------- */
@@ -32,7 +45,7 @@ window.Biblio = (function () {
       libro: f.libro, editores: f.editores, universidad: f.universidad, grado: f.grado || (tipo === "tesis" ? "Tesis" : ""), sitio: f.sitio, fecha: f.anio, evento: f.revista, edicion: f.edicion
     };
     const r = window.APA ? APA.construir(tipo, datos) : { texto: f.titulo, cita: "", cursivas: [] };
-    return { texto: r.texto, cita: r.cita, cursivas: r.cursivas, titulo: f.titulo || "", autores: (f.autores || []).map(a => a.split(",")[0].trim()), anio: f.anio || "", fuente: f.revista || f.editorial || "", doi: f.doi || "", resumen: f.resumen || "", tipo };
+    return { texto: r.texto, cita: r.cita, cursivas: r.cursivas, titulo: f.titulo || "", autores: (f.autores || []).map(a => a.split(",")[0].trim()), anio: f.anio || "", fuente: f.revista || f.editorial || "", doi: f.doi || "", resumen: f.resumen || "", tipo, nombres: f.autores || [], datos: { volumen: f.volumen || "", numero: f.numero || "", paginas: datos.paginas || "", editorial: f.editorial || f.universidad || "", tipo } };
   }
   function parsearRIS(texto) {
     const out = []; let f = null, tipo = "articulo";
@@ -74,12 +87,24 @@ window.Biblio = (function () {
     return { leidas: xs.length, nuevas: n };
   }
 
+  /* ---------- Exportar a Zotero, Mendeley o EndNote ---------- */
+  const A_RIS = { articulo: "JOUR", libro: "BOOK", capitulo: "CHAP", tesis: "THES", web: "ELEC", informe: "RPRT", ponencia: "CONF", periodico: "NEWS", video: "VIDEO", article: "JOUR", review: "JOUR", book: "BOOK", "book-chapter": "CHAP", dissertation: "THES" };
+  function aRIS(xs) {
+    const limpio = (v) => String(v || "").replace(/\s+/g, " ").trim();
+    return xs.map(x => {
+      const d = x.datos || {}, p = String(d.paginas || "").split(/[–-]/);
+      return [["TY", A_RIS[d.tipo || x.tipo] || (x.fuente ? "JOUR" : "GEN")]].concat((x.nombres && x.nombres.length ? x.nombres : x.autores || []).map(a => ["AU", a]),
+        [["TI", x.titulo || x.texto], ["PY", (String(x.anio || "").match(/\d{4}/) || [""])[0]], ["T2", x.fuente], ["VL", d.volumen], ["IS", d.numero], ["SP", p[0]], ["EP", p[1]], ["PB", d.editorial], ["DO", String(x.doi || "").replace(/^https?:\/\/(dx\.)?doi\.org\//, "")], ["AB", x.resumen]])
+        .filter(([, v]) => limpio(v)).map(([k, v]) => `${k}  - ${limpio(v)}`).concat("ER  - ").join("\r\n");
+    }).join("\r\n\r\n") + "\r\n";
+  }
+
   /* ---------- Tarjeta de la biblioteca ---------- */
   function abrir() {
     const { el, tarjeta } = H();
     const xs = todas();
     const c = el("div", "inv-cuerpo biblio");
-    c.appendChild(el("p", "guia-resumen", xs.length ? `Tienes ${xs.length} fuentes en la biblioteca de este proyecto. Haz la ficha de lectura de cada una: con las fichas armo tu matriz de antecedentes.` : "Tu biblioteca está vacía. Busca literatura y pulsa «Guardar», importa tus fuentes de Zotero o Mendeley, o usa el generador de referencias."));
+    c.appendChild(el("p", "guia-resumen", xs.length ? `Tienes ${xs.length} fuentes en la biblioteca. Viajan dentro del documento: tu equipo las verá al abrirlo. Haz la ficha de lectura de cada una: con las fichas armo tu matriz de antecedentes.` : "Tu biblioteca está vacía. Busca literatura y pulsa «Guardar», importa tus fuentes de Zotero o Mendeley, o usa el generador de referencias."));
     // Buscar
     const fb = el("div", "inv-acciones");
     const iB = el("input", "ajuste"); iB.placeholder = "Buscar literatura sobre…"; iB.style.flex = "1";
@@ -105,6 +130,7 @@ window.Biblio = (function () {
     const acc = el("div", "inv-acciones");
     const bI = el("button", "boton secundario", "Importar (Zotero, Mendeley)"); bI.onclick = () => vistaImportar();
     acc.appendChild(bI);
+    if (xs.length) { const bE = el("button", "boton secundario", "Exportar (RIS)"); bE.title = "Para Zotero, Mendeley o EndNote"; bE.onclick = () => H().descargar("romus-biblioteca.ris", aRIS(xs), "application/x-research-info-systems"); acc.appendChild(bE); }
     if (xs.some(x => x.ficha)) {
       const bM = el("button", "boton primario", "Matriz de antecedentes"); bM.onclick = () => matriz();
       const bS = el("button", "boton secundario", "Organizar el estado del arte"); bS.onclick = () => H().ejecutar(() => estadoArte());
@@ -461,5 +487,5 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   FUENTE: ${x.r.texto}
     return null;
   }
 
-  return { abrir, todas, guardarObra, guardarRef, importar, parsearRIS, parsearBibTeX, ficha, matriz, estadoArte, sinRespaldo, citaFuente, porConfirmar, comando, _filasMatriz: filasMatriz };
+  return { abrir, todas, guardarObra, guardarRef, importar, parsearRIS, parsearBibTeX, aRIS, ficha, matriz, estadoArte, sinRespaldo, citaFuente, porConfirmar, comando, _filasMatriz: filasMatriz };
 })();
