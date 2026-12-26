@@ -82,11 +82,24 @@ window.Asesor = (function () {
     const est = {};
     ETAPAS.forEach(e => { est[e.id] = { palabras: 0, secciones: 0, texto: "" }; });
     const cuenta = (t) => t.trim() ? t.trim().split(/\s+/).length : 0;
+    // Cada título cuenta para su etapa; un subtítulo que no nombra ninguna (p. ej. «Cambios por dimensión» bajo
+    // «Resultados») hereda la etapa del título que lo contiene. Referencias y anexos no cuentan.
+    const nivelDe = (estilo) => { const m = String(estilo || "").match(/(\d)/); return /^(t[ií]tulo|title)$/i.test(String(estilo).trim()) ? 0 : m ? +m[1] : 1; };
+    const pila = [];
+    const etapaDe = (t) => {
+      const txt = t.texto.trim(), niv = nivelDe(t.estilo);
+      while (pila.length && pila[pila.length - 1].niv >= niv) pila.pop();
+      let e = /^(referencias|bibliograf[ií]a|anexos?|ap[eé]ndices?)\b/i.test(txt) ? { id: null } : ETAPAS.find(x => x.re.test(txt));
+      if (!e) { const x = ETAPA_DE_SECCION.find(([re]) => re.test(txt)); if (x) e = ETAPAS.find(y => y.id === x[1]); }
+      if (!e && pila.length) e = pila[pila.length - 1].e;
+      pila.push({ niv, e });
+      return e && e.id ? e : null;
+    };
     titulos.forEach((t, k) => {
       const sig = titulos[k + 1] ? titulos[k + 1].i : ps.length;
       // Solo cuenta lo que escribió el estudiante: no las guías de Romus ni los [datos por confirmar].
       const cuerpo = ps.filter(p => p.i > t.i && p.i < sig && !Doc.esTitulo(p.estilo) && !/^\s*(\[?Romus\s*[·:])/.test(p.texto)).map(p => p.texto.replace(/\[[^\]]{0,60}por confirmar[^\]]{0,20}\]/gi, " ")).join("\n");
-      const e = ETAPAS.find(x => x.re.test(t.texto.trim()));
+      const e = etapaDe(t);
       if (e) { est[e.id].palabras += cuenta(cuerpo); est[e.id].secciones++; est[e.id].texto += "\n" + cuerpo; }
     });
     const p = proyecto();
@@ -105,6 +118,9 @@ window.Asesor = (function () {
       const frac = manual ? 1 : Math.min(1, pal / umbral) * calidad;
       return Object.assign({}, e, { palabras: pal, umbral, frac, hecha: frac >= 0.999, faltan: manual ? [] : sen.faltan, cumplidas: sen.cumplidas });
     });
+    // Si ya hay resultados completos, el trabajo de campo se hizo aunque no tenga un apartado propio.
+    const fr = (id) => filas.find(f => f.id === id);
+    if (fr("resultados").hecha && !fr("campo").hecha) Object.assign(fr("campo"), { frac: 1, hecha: true, faltan: [], inferida: true });
     const total = filas.reduce((a, f) => a + f.peso, 0);
     const porc = Math.round(filas.reduce((a, f) => a + f.frac * f.peso, 0) / total * 100);
     const actual = filas.find(f => !f.hecha) || filas[filas.length - 1];
@@ -591,13 +607,26 @@ Redacta con calidad académica en español. No inventes cifras, autores ni citas
     // [F1][F2] o [F1; F2] → una sola cita APA «(A, 2020; B, 2021)». Si el autor ya está nombrado
     // justo antes («Searle [F2] sostiene»), queda como cita narrativa: «Searle (1980) sostiene».
     const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const citar = (txt) => String(txt || "").replace(/((?:[^\s[]+\s+){0,3})\[F\d+(?:\s*[\];,]+\s*\[?F\d+)*\]?/g, (todo, previa) => {
-      const ks = Array.from(new Set((todo.slice(previa.length).match(/F(\d+)/g) || []).map(x => +x.slice(1) - 1))).filter(k => fuentes[k]);
-      if (!ks.length) return previa.replace(/\s+$/, "");
-      const ap = fuentes[ks[0]].autores[0];
-      if (ks.length === 1 && ap && new RegExp(esc(ap) + "(\\s+et al\\.?|\\s+y\\s+\\S+)?$").test(previa.trim())) return `${previa}(${fuentes[ks[0]].anio})`;
-      return previa + "(" + ks.map(k => fuentes[k].cita.replace(/^\(|\)$/g, "")).sort((a, b) => a.localeCompare(b, "es")).join("; ") + ")";
-    }).replace(/\s+([.,;])/g, "$1").replace(/\(\s*\)/g, "");
+    // Si la IA ya nombró a los autores («Roseth, Johnson y Johnson [F3]»), la lista se reemplaza por su forma APA
+    // («Roseth et al. (2008)») en vez de repetirlos en un paréntesis.
+    const citar = (txt) => {
+      const s = String(txt || "");
+      const re = /\s*\[F\d+(?:\s*[\];,]+\s*\[?F\d+)*\]?/g;
+      let out = "", ult = 0, m;
+      while ((m = re.exec(s))) {
+        out += s.slice(ult, m.index); ult = re.lastIndex;
+        const ks = Array.from(new Set((m[0].match(/F(\d+)/g) || []).map(x => +x.slice(1) - 1))).filter(k => fuentes[k]);
+        if (!ks.length) continue;
+        const f = fuentes[ks[0]], ap = f.autores[0];
+        const nombrados = ks.length === 1 && ap ? out.match(new RegExp(esc(ap) + "((?:,\\s*[^\\s,()]+){0,8},?\\s+(?:y|&)\\s+[^\\s,()]+|\\s+et al\\.?|\\s+y\\s+(?:col(?:aboradores|s)?\\.?|otros))?\\s*$")) : null;
+        if (nombrados) {
+          const n = f.autores.length;
+          const quien = n >= 3 ? `${ap} et al.` : n === 2 ? `${ap} y ${f.autores[1]}` : ap;
+          out = out.slice(0, nombrados.index) + `${quien} (${f.anio})`;
+        } else out = out.replace(/\s+$/, "") + " (" + ks.map(k => fuentes[k].cita.replace(/^\(|\)$/g, "")).sort((a, b) => a.localeCompare(b, "es")).join("; ") + ")";
+      }
+      return (out + s.slice(ult)).replace(/\s+([.,;])/g, "$1").replace(/\(\s*\)/g, "");
+    };
     const usadas = new Set(); [m.antecedentes, m.marco_teorico].forEach(t => (String(t).match(/\[F[^\]]*\]?/g) || []).forEach(x => (x.match(/F(\d+)/g) || []).forEach(y => usadas.add(+y.slice(1) - 1))));
     const refs = Array.from(usadas).map(k => fuentes[k]).filter(Boolean).sort((a, b) => a.texto.localeCompare(b.texto, "es"));
     await Word.run(async (ctx) => {
@@ -650,7 +679,9 @@ Redacta con calidad académica en español. No inventes cifras, autores ni citas
       const caja = E("div", "guia-caja" + (fidelidad.alertas.length ? " error" : ""));
       caja.append(E("b", "", "Fidelidad de las citas"), E("span", "", fidelidad.alertas.length
         ? `Comparé ${fidelidad.revisadas} citas con el resumen de su fuente: ${fidelidad.alertas.length === 1 ? "1 podría atribuirle" : fidelidad.alertas.length + " podrían atribuirle"} a la fuente algo que no dice${marcadas ? (marcadas === 1 ? " (dejé un comentario en el documento)" : " (dejé un comentario en cada una)") : ""}. ${sinRes}`
-        : `Comparé ${fidelidad.revisadas} citas con el resumen de su fuente y ninguna parece exagerada. ${sinRes}`));
+        : fidelidad.revisadas
+          ? `Comparé ${fidelidad.revisadas} ${fidelidad.revisadas === 1 ? "cita" : "citas"} con el resumen de su fuente y ninguna parece exagerada. ${sinRes}`
+          : `No pude comparar ninguna cita con su fuente. ${sinRes || "Lee tú las fuentes antes de entregar."}`));
       c.appendChild(caja);
     }
     const pasos = E("ol", "guia-puntos");

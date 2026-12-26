@@ -373,6 +373,12 @@ Office.js (Word API 1.3+, Dialog API) · Web Speech API · Web Audio API · Canv
 
 ## Novedades
 
+### Próxima versión · Informe con evidencia y Voces de tu tesis
+- **Informe con evidencia**: di «Ok Romus, haz el informe de avance». Romus primero planea de 2 a 5 apartados, luego parte cada uno en subpreguntas, busca en tu documento los párrafos que las responden y solo con ellos escribe. Cada fortaleza o debilidad lleva su fragmento literal (Romus comprueba que exista); lo que la IA no pudo respaldar se descarta y se te dice cuántas descartó. Se abre en Word como informe aparte para tu director.
+- **Voces de tu tesis**: Romus identifica a quiénes toca tu investigación (participantes, docentes, familias, institución, jurado, financiador en posdoctorado) y les hace tu pregunta. Responden desde su lugar para que anticipes objeciones; siempre se marca como simulación, no como datos. Con un toque llevas sus objeciones al Comité de asesores.
+- **Tesis largas sin títulos**: si una sección es muy larga o el documento no tiene títulos, Romus la parte en bloques y lee también su parte media, no solo el comienzo y el cierre.
+- Ideas inspiradas en el motor de informes de [MiroFish](https://github.com/666ghj/MiroFish) (licencia AGPL-3.0); no se copió su código: se reescribieron para Romus.
+
 ### Próxima versión · Un asesor que piensa como asesor
 - **Lee tu tesis completa**: en documentos largos, Romus lee por capítulos y te dice qué apartados leyó solo en parte.
 - **Modo Tutor en todo Romus**: el chat, el Comité y las herramientas guían en vez de redactar. «Crear mi proyecto» pregunta antes de escribir por ti.

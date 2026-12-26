@@ -18,7 +18,7 @@ window.Comite = (function () {
     asesor: {
       nombre: "Asesor Kuetz", color: "acento",
       persona: "Eres el asesor metodológico del comité y aplicas el método Kuetz. Cuidas la coherencia entre problema, pregunta, objetivos y método, y siempre dejas claro cuál es el siguiente paso concreto. Eres cercano, exigente y práctico.",
-      herramientas: ["ruta", "coherencia", "estructura", "rubrica", "idear", "muestra", "instrumento", "validacion", "etica", "spss", "atlas"]
+      herramientas: ["ruta", "coherencia", "estructura", "rubrica", "informe", "idear", "muestra", "instrumento", "validacion", "etica", "spss", "atlas"]
     },
     experto: {
       nombre: "Experto temático", color: "cian",
@@ -28,7 +28,7 @@ window.Comite = (function () {
     jurado: {
       nombre: "Jurado", color: "oro",
       persona: "Eres el jurado lector. Lees como lo hará el jurado real en la sustentación: buscas debilidades, afirmaciones sin respaldo, decisiones metodológicas sin justificar y límites no declarados. Eres justo: reconoces lo que está bien, pero no dejas pasar lo que no se sostiene.",
-      herramientas: ["sustentacion", "existen", "coherencia", "rubrica", "aparevisor", "sincita", "conclusiones", "discusion"]
+      herramientas: ["sustentacion", "voces", "existen", "coherencia", "rubrica", "aparevisor", "sincita", "conclusiones", "discusion"]
     },
     par: {
       nombre: "Par tesista", color: "magenta",
