@@ -310,7 +310,16 @@ ${doc.texto}`);
     const citadas = new Set(citas.map(c => clave(c.autor, c.anio)));
     const huerfanas = []; const vistas = new Set();
     citas.forEach(c => { const k = clave(c.autor, c.anio); if (!enLista.has(k) && !vistas.has(k)) { vistas.add(k); huerfanas.push(c); } });
-    const sinCitar = refs.filter(r => !citadas.has(clave(r.autor, r.anio)));
+    let sinCitar = refs.filter(r => !citadas.has(clave(r.autor, r.anio)));
+    // Mismo autor y año distinto: es un solo error (el año), no una cita huérfana más una referencia sin citar.
+    const anioDistinto = [];
+    huerfanas.slice().forEach(h => {
+      const r = sinCitar.find(x => primera(x.autor) === primera(h.autor));
+      if (!r) return;
+      anioDistinto.push({ cita: h, ref: r });
+      huerfanas.splice(huerfanas.indexOf(h), 1);
+      sinCitar = sinCitar.filter(x => x !== r);
+    });
     // 2) Formato APA y orden alfabético
     refs.forEach(r => formatoAPA(r, es));
     refs.forEach((r, k) => { if (k && refs[k - 1].texto.localeCompare(r.texto, "es", { sensitivity: "base" }) > 0) r.problemas.push("Fuera del orden alfabético."); });
@@ -325,6 +334,7 @@ ${doc.texto}`);
     }
     // 4) Comentarios en Word
     const comentarios = [];
+    anioDistinto.forEach(({ cita, ref }) => comentarios.push({ parrafo: cita.parrafo, fragmento: cita.texto.length < 200 ? cita.texto : "", comentario: `Romus · El año no coincide: la cita dice ${cita.anio} y la referencia de ${cita.autor} dice ${ref.anio}. Corrige el que esté mal.` }));
     huerfanas.forEach(c => comentarios.push({ parrafo: c.parrafo, fragmento: c.texto.length < 200 ? c.texto : "", comentario: `Romus · Esta cita (${c.autor}, ${c.anio}) no aparece en la lista de referencias.` }));
     refs.forEach(r => {
       const msgs = [];
@@ -339,7 +349,7 @@ ${doc.texto}`);
     // 5) Puntaje por reglas
     const verif = refs.filter(r => r.estado === "verificada").length;
     const chequeos = citas.length + refs.length * 3 || 1;
-    const fallos = huerfanas.length + sinCitar.length + refs.reduce((a, r) => a + (r.problemas.length ? 1 : 0) + (["no-encontrada", "doi-inexistente", "doi-distinto"].includes(r.estado) ? 1 : 0), 0);
+    const fallos = huerfanas.length + sinCitar.length + anioDistinto.length + refs.reduce((a, r) => a + (r.problemas.length ? 1 : 0) + (["no-encontrada", "doi-inexistente", "doi-distinto"].includes(r.estado) ? 1 : 0), 0);
     const salud = Math.max(0, Math.round((1 - fallos / chequeos) * 100));
     registrar("Verificación de referencias", `${refs.length} referencias, ${verif} verificadas, ${huerfanas.length} citas sin referencia`, "fuente");
 
@@ -351,6 +361,10 @@ ${doc.texto}`);
       const d = el("div", (t.includes("sin") && v) ? "alerta" : ""); d.append(el("b", "", v), el("span", "", t)); res.appendChild(d);
     });
     c.appendChild(res);
+    if (anioDistinto.length) {
+      c.appendChild(el("div", "inv-sub", "El año no coincide"));
+      anioDistinto.forEach(({ cita, ref }) => { const b = el("button", "verif-fila medio", `${cita.autor}: ¿${cita.anio} o ${ref.anio}?`); b.title = "La cita y la referencia tienen el mismo autor y distinto año"; b.onclick = () => irA(cita.parrafo); c.appendChild(b); });
+    }
     if (huerfanas.length) {
       c.appendChild(el("div", "inv-sub", "Citas sin referencia"));
       huerfanas.forEach(h => { const b = el("button", "verif-fila bajo", `${h.autor}, ${h.anio}`); b.onclick = () => irA(h.parrafo); c.appendChild(b); });

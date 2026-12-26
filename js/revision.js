@@ -166,6 +166,13 @@ ${obs.map(o => `${o.n}. OBSERVACIÓN (${o.autor}): ${o.texto}\n   TEXTO COMENTAD
     c0.appendChild(el("p", "inv-nota", "Abre el documento del estudiante en Word y pulsa revisar. Romus aplica la rúbrica del nivel, revisa APA 7 y coherencia, y prepara un informe de revisión con concepto."));
     tarjeta("Modo director", c0);
   }
+  /** Concepto por rangos del puntaje de la rúbrica: el mismo puntaje siempre da el mismo concepto. */
+  function conceptoPorPuntaje(p) {
+    if (p >= 85) return "Aprobado";
+    if (p >= 70) return "Aprobado con ajustes menores";
+    if (p >= 55) return "Requiere ajustes de fondo";
+    return "No aprobado";
+  }
   async function revisarTrabajo(info, signal) {
     const { el, tarjeta, etiqueta, pedirHerramienta, documentoNumerado, verificar, registrar } = H();
     const ui = H().ui;
@@ -176,6 +183,8 @@ ${obs.map(o => `${o.n}. OBSERVACIÓN (${o.autor}): ${o.texto}\n   TEXTO COMENTAD
     try { apa = await APA.revisar(); } catch (e) { apa = null; }
     try { avance = await Asesor.avance(); } catch (e) { avance = null; }
     const doc = await documentoNumerado();
+    // El concepto sale del puntaje por reglas (rúbrica con evidencia verificada), no del juicio libre de la IA.
+    const conceptoReglas = rub ? conceptoPorPuntaje(rub.puntaje) : null;
     const d = await pedirHerramienta("informe_director", "Informe de revisión de un trabajo de grado por su director o jurado.",
       { type: "object", properties: {
         fortalezas: { type: "array", items: { type: "string" } },
@@ -187,10 +196,12 @@ ${obs.map(o => `${o.n}. OBSERVACIÓN (${o.autor}): ${o.texto}\n   TEXTO COMENTAD
 ${rub ? `Rúbrica: ${rub.puntaje}/100 (${rub.criterios.map(c => `${c.nombre} ${Math.round(c.nota * 100)}%`).join(", ")}).` : ""}
 ${apa ? `Revisión APA 7: ${apa.hall.length} observaciones de forma.` : ""}
 ${avance ? `Avance estimado: ${avance.porc}% (etapa: ${avance.actual.nombre}).` : ""}
+${conceptoReglas ? `El concepto ya está decidido por la rúbrica: «${conceptoReglas}». Usa ese mismo concepto y explícalo en la síntesis.` : ""}
 Da máximo 8 aspectos por mejorar, ordenados por prioridad, con evidencia literal cuando sea posible.
 
 TRABAJO:
 ${doc.texto}`, signal);
+    if (conceptoReglas) { d.conceptoIA = d.concepto; d.concepto = conceptoReglas; }
     const mejoras = (d.mejoras || []).map(m => Object.assign(m, { i: m.evidencia ? verificar(m.evidencia, doc.parrafos) : -1 }));
     const reg = { estudiante: info.estudiante || "Sin nombre", titulo: info.titulo, fecha: new Date().toISOString(), puntaje: rub ? rub.puntaje : null, avance: avance ? avance.porc : 0, concepto: d.concepto, apa: apa ? apa.hall.length : null };
     const h = historial(); const previo = h.filter(x => x.estudiante === reg.estudiante && x.titulo === reg.titulo).pop();
@@ -212,6 +223,7 @@ ${doc.texto}`, signal);
     const c = el("div", "inv-cuerpo");
     c.appendChild(etiqueta("modelo", "con rúbrica por reglas, APA 7 y avance calculados por Romus"));
     const pun = el("div", "inv-puntaje"); pun.append(el("b", "", rub ? String(rub.puntaje) : "—"), el("span", "", `/100 · ${d.concepto}${previo && previo.puntaje != null && rub ? ` · antes ${previo.puntaje}` : ""}`)); c.appendChild(pun);
+    if (conceptoReglas) c.appendChild(el("p", "inv-nota", "Concepto por rangos de la rúbrica: 85 o más, aprobado; 70 a 84, ajustes menores; 55 a 69, ajustes de fondo; menos de 55, no aprobado." + (d.conceptoIA && d.conceptoIA !== d.concepto ? ` La IA sugería «${d.conceptoIA}»: revísalo tú.` : "")));
     c.appendChild(el("p", "guia-resumen", d.sintesis));
     c.appendChild(el("div", "inv-sub", "Aspectos por mejorar"));
     mejoras.forEach(m => { const b = el("div", "prioridad"); b.append(el("b", "", `${m.aspecto} · ${m.prioridad}`), el("span", "", m.detalle)); if (m.i >= 0) { const bI = el("button", "enlace-sutil", "Ver en el documento"); bI.onclick = () => H().irA(m.i); b.appendChild(bI); } c.appendChild(b); });
@@ -233,5 +245,5 @@ ${doc.texto}`, signal);
     return null;
   }
 
-  return { observaciones, acta, director, revisarTrabajo, comando, _bloquesActa: bloquesActa, _leerComentarios: leerComentarios };
+  return { observaciones, acta, director, revisarTrabajo, comando, conceptoPorPuntaje, _bloquesActa: bloquesActa, _leerComentarios: leerComentarios };
 })();

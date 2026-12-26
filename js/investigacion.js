@@ -144,6 +144,14 @@ window.Inv = (function () {
   /** Enfoques sin hipótesis estadísticas (usan supuestos o tesis). */
   function sinHipotesis(e) { return /^(cualitativo|teorico)$/.test((e || enfoque()).id); }
   function enfoque() { const id = Config.get().enfoqueInvestigacion || "cuantitativo"; return Object.assign({ id }, ENFOQUES[id] || ENFOQUES.cuantitativo); }
+  /* Rol de quien usa Romus: cambia el tono, el asesor y las herramientas que se muestran primero. */
+  const ROLES = {
+    estudiante: { nombre: "Estudiante", politica: "" },
+    director: { nombre: "Director o jurado", politica: "QUIEN USA ROMUS es director, asesor o jurado que revisa el trabajo de un estudiante: háblale como a un colega evaluador, no como al autor; ayúdalo a dar observaciones claras, justas y verificables." },
+    investigador: { nombre: "Investigador", politica: "QUIEN USA ROMUS es investigador profesional: háblale como a un par, sin explicar lo básico; exige los estándares de publicación y de convocatoria (guías de reporte, transparencia, datos abiertos)." }
+  };
+  function rol() { const id = Config.get().rol || "estudiante"; return Object.assign({ id }, ROLES[id] || ROLES.estudiante); }
+  function fijarRol(id) { if (ROLES[id]) { Config.set({ rol: id }); if ($("selRol")) $("selRol").value = id; trasCambio(); } return rol(); }
   function fijarEnfoque(id) { if (ENFOQUES[id]) { Config.set({ enfoqueInvestigacion: id }); if ($("selEnfoque")) $("selEnfoque").value = id; trasCambio(); } return enfoque(); }
   /** Secciones del nivel con la metodología ajustada al enfoque. */
   function secciones() {
@@ -332,7 +340,9 @@ window.Inv = (function () {
   };
   function politica() {
     const n = nivel(), e = enfoque();
-    const base = `POLÍTICA DEL ASESOR (aplica si el documento es un proyecto de investigación o una tesis). Nivel: ${n.nombre}. Enfoque: ${e.nombre.toLowerCase()}. ${ANDAMIAJE[n.id] || ""}`;
+    const r = rol();
+    const base = `POLÍTICA DEL ASESOR (aplica si el documento es un proyecto de investigación o una tesis). Nivel: ${n.nombre}. Enfoque: ${e.nombre.toLowerCase()}. ${r.id === "estudiante" ? (ANDAMIAJE[n.id] || "") : r.politica}`;
+    if (r.id !== "estudiante") return base + `\nModo de ayuda: ${modoTutor() ? "guía y revisa; si redactas, preséntalo como borrador" : "puedes redactar borradores; nunca inventes datos, resultados ni fuentes"}.`;
     const tutor = modoTutor() && !(window.Asesor && Asesor.creandoComoCoautor && Asesor.creandoComoCoautor());
     return base + (tutor
       ? `\nMODO TUTOR (elegido por el estudiante): no redactes por él apartados del trabajo (problema, pregunta, objetivos, justificación, marco teórico, metodología, resultados, discusión ni conclusiones). Guía con preguntas, criterios, una estructura sugerida y ejemplos breves sobre OTRO tema. Sí puedes corregir, comentar, explicar y mejorar frases que él ya escribió. Si te pide redactar un apartado, dile con amabilidad que estás en modo Tutor, dale el andamiaje para que lo escriba él y recuérdale que puede cambiar a Coautor en Ajustes → Asesor de investigación.`
@@ -430,6 +440,7 @@ ${politica()}`;
     const n = nivel();
     const doc = await documentoNumerado();
     const base = idea && idea.trim() ? `Idea del usuario: «${idea}»` : "El usuario no dio una idea explícita: usa lo que haya en el documento.";
+    if (modoTutor()) return idearTutor(base, n, doc, signal);
     const d = await pedirHerramienta("propuesta_investigacion",
       "Convierte una idea en una propuesta de investigación inicial ajustada al nivel.",
       {
@@ -476,6 +487,44 @@ ${politica()}`;
     c.appendChild(fila);
     tarjeta("Propuesta inicial · " + n.nombre, c);
     ui.hablar(`Te propongo esta pregunta: ${d.preguntas[0]} Revisa las alternativas y los objetivos en el panel.`);
+  }
+
+  /** Idear en modo Tutor: Romus no redacta problema ni objetivos; pregunta, da criterios y un ejemplo sobre OTRO tema. */
+  async function idearTutor(base, n, doc, signal) {
+    const d = await pedirHerramienta("guia_idea",
+      "Guía al estudiante para convertir su idea en problema, pregunta y objetivos sin redactarlos por él.",
+      {
+        type: "object",
+        properties: {
+          lectura: { type: "string", description: "Qué entiendes de su idea, en una o dos frases, sin reformularla como problema" },
+          preguntas_guia: { type: "array", items: { type: "string" }, description: "4 a 6 preguntas que el estudiante debe responder para delimitar (población, lugar, tiempo, qué quiere saber, por qué importa)" },
+          criterios: { type: "array", items: { type: "string" }, description: "3 a 5 criterios que debe cumplir una buena pregunta de investigación en este nivel" },
+          ejemplo_otro_tema: { type: "string", description: "Un ejemplo breve de pregunta y objetivo general sobre un tema DISTINTO al del estudiante" },
+          enfoque_posible: { type: "string", description: "Qué enfoques podrían servir y qué decide entre ellos (sin elegir por él)" },
+          busqueda: { type: "string", description: "3 a 6 palabras clave en inglés para buscar literatura" }
+        },
+        required: ["lectura", "preguntas_guia", "criterios", "ejemplo_otro_tema", "busqueda"]
+      },
+      `${base}\nNivel: ${n.nombre} (${n.producto}). Enfoque preferido: ${enfoque().nombre.toLowerCase()}.\nMODO TUTOR: no escribas su problema, su pregunta ni sus objetivos. El ejemplo debe ser de otro tema.\n\nDocumento actual (contexto):\n${doc.texto.slice(0, 20000)}`, signal);
+    registrar("Ideación guiada (Tutor)", String(d.lectura).slice(0, 80), "modelo");
+    const c = el("div", "inv-cuerpo");
+    c.appendChild(etiqueta("guia", "modo Tutor · lo escribes tú"));
+    c.appendChild(el("p", "", d.lectura));
+    const bloque = (t, v) => { if (!v || (Array.isArray(v) && !v.length)) return; c.appendChild(el("div", "inv-sub", t)); if (Array.isArray(v)) { const ol = el("ol"); v.forEach(x => ol.appendChild(el("li", "", x))); c.appendChild(ol); } else c.appendChild(el("p", "", v)); };
+    bloque("Responde estas preguntas", d.preguntas_guia);
+    bloque("Una buena pregunta en tu nivel", d.criterios);
+    bloque("Ejemplo con otro tema", d.ejemplo_otro_tema);
+    bloque("Enfoques posibles", d.enfoque_posible);
+    const fila = el("div", "inv-acciones");
+    const bLit = el("button", "boton primario", "Buscar literatura");
+    bLit.onclick = () => literatura(d.busqueda);
+    const bIdea = el("button", "boton secundario", "Escribir mi idea en el Taller");
+    bIdea.onclick = () => window.Idea && Idea.abrir();
+    fila.append(bLit, bIdea);
+    c.appendChild(fila);
+    c.appendChild(el("p", "inv-nota", "Escribe tu pregunta en el documento y pide «revisa la coherencia»: te digo si encaja. Para que Romus redacte un borrador, cambia a Coautor en Ajustes."));
+    tarjeta("Idear contigo · " + n.nombre, c);
+    ui.hablar("Te dejo preguntas para delimitar tu idea y un ejemplo con otro tema. Escríbela tú y la revisamos.");
   }
 
   /* ================= 3. Matriz de coherencia ================= */
@@ -1222,11 +1271,12 @@ ${politica()}`;
 
   function asesor() {
     const c = el("div", "inv-cuerpo asesor");
-    c.appendChild(el("p", "guia-resumen", "Soy tu asesor de investigación. No necesitas saber de metodología: elige dónde estás y te guío paso a paso."));
+    const elRol = rol().id;
+    c.appendChild(el("p", "guia-resumen", elRol === "director" ? "Revisemos el trabajo de tu estudiante: rúbrica, coherencia, APA e informe con concepto." : elRol === "investigador" ? "Trabajemos tu proyecto o artículo con estándares de publicación y de convocatoria." : "Soy tu asesor de investigación. No necesitas saber de metodología: elige dónde estás y te guío paso a paso."));
     const n = nivel(), e = enfoque();
     const conf = el("div", "asesor-conf");
     conf.appendChild(el("span", "", `Tu proyecto: ${n.nombre} · enfoque ${e.nombre.toLowerCase()}`));
-    const cambiar = el("button", "enlace-sutil", "Cambiar"); cambiar.onclick = () => { const s = $("selNivel"); if (s) { s.focus(); s.scrollIntoView({ block: "center" }); } };
+    const cambiar = el("button", "enlace-sutil", "Cambiar"); cambiar.onclick = () => { if (window.InicioSencillo) { InicioSencillo.abrirPerfil(); return; } const s = $("selNivel"); if (s) { s.focus(); s.scrollIntoView({ block: "center" }); } };
     const queEs = el("button", "enlace-sutil", "¿Cuál es el mío?"); queEs.onclick = () => mostrarTema(Guia.tema("enfoques"));
     conf.append(cambiar, queEs);
     c.appendChild(conf);
@@ -1260,7 +1310,7 @@ ${politica()}`;
       b.onclick = fn;
       return b;
     };
-    const CLAVE = new Set(["🗓️", "🧑‍🏫", "👥", "❓"]);
+    const CLAVE = new Set(elRol === "director" ? ["👩‍🏫", "🔎", "📝", "👥"] : elRol === "investigador" ? ["👥", "🔎", "📐", "❓"] : ["🗓️", "🧑‍🏫", "👥", "❓"]);
     opciones.filter(o => CLAVE.has(o[0])).forEach(o => c.appendChild(boton(o)));
     const mas = el("details", "inv-mas asesor-mas");
     mas.appendChild(el("summary", "", "Otras cosas que puedo hacer"));
@@ -1368,7 +1418,7 @@ ${politica()}`;
   function conectar(funciones) { ui = funciones; }
 
   return {
-    NIVELES, ENFOQUES, nivel, fijarNivel, enfoque, fijarEnfoque, pintarAyudaNivel, cerrarResultado, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
+    NIVELES, ENFOQUES, ROLES, rol, fijarRol, nivel, fijarNivel, enfoque, fijarEnfoque, pintarAyudaNivel, cerrarResultado, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
     insertarEstructura, idear, coherencia, literatura, citar, evaluarRubrica, declaracion,
     preguntar, indiceGuia, mostrarTema, construir, asesor, iniciarTutorial, pasoTutorial, salirTutorial,
     _apa: apa, _verificar: verificar, citarObra, insertarEstructura, DESCRIPCIONES: GUIAS, _partirNombre: partirNombre, _aOracion: aOracion,

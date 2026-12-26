@@ -53,6 +53,8 @@
     if (nombre === "documento" && window.Panel && Panel.actualizar) { try { Panel.actualizar(); } catch (e) { /* opcional */ } }
     if (nombre === "investigar" && window.Asesor && Asesor.pintarResumen) Asesor.pintarResumen($("invHoy")).catch(() => {});
     if (nombre === "investigar" && antes !== nombre && window.Herramientas && $("detHerramientas") && $("detHerramientas").open) Herramientas.pintar($("invHerramientas"));
+    if (window.InicioSencillo) InicioSencillo.cerrarHoja();
+    try { document.dispatchEvent(new CustomEvent("romus:pestana", { detail: nombre })); } catch (e) { /* navegador antiguo */ }
   }
   function marcarPestana(nombre) { const b = document.querySelector(`.pestana[data-ir="${nombre}"]`); if (b && pestanaActual() !== nombre) b.classList.add("novedad"); }
   window.RomusUI = { irPestana, pestanaActual, marcarPestana };
@@ -189,10 +191,24 @@
     hablar(texto);
   }
 
+  /** Aviso de error visible en cualquier pestaña (role=alert), con cierre manual y automático. */
+  function avisoFlotante(msg) {
+    let t = document.getElementById("avisoFlotante");
+    if (!t) {
+      t = document.createElement("div"); t.id = "avisoFlotante"; t.className = "aviso-flotante"; t.setAttribute("role", "alert");
+      const tx = document.createElement("span"); const b = document.createElement("button");
+      b.type = "button"; b.className = "enlace-sutil"; b.textContent = "Cerrar"; b.onclick = () => t.classList.add("oculto");
+      t.append(tx, b); document.body.appendChild(t);
+    }
+    t.firstChild.textContent = msg; t.classList.remove("oculto");
+    clearTimeout(avisoFlotante.temp); avisoFlotante.temp = setTimeout(() => t.classList.add("oculto"), 12000);
+  }
   function mostrarError(e) {
     if (e && e.name === "AbortError") { agregarMensaje("sistema", "Tarea cancelada."); return; }
     const msg = (e && e.message) || String(e);
     agregarMensaje("error", msg);
+    // Si el estudiante no está en Inicio, el error también se ve donde pidió la acción.
+    if (pestanaActual() !== "inicio") avisoFlotante(msg);
     fijarEstado("Error", "error");
     if (e && e.sinClave) $("avisoClave").classList.remove("oculto");
     console.error(e);
@@ -1702,6 +1718,7 @@
     });
     $("selNivel").addEventListener("change", (e) => Inv.fijarNivel(e.target.value));
     $("selEnfoque").addEventListener("change", (e) => Inv.fijarEnfoque(e.target.value));
+    if ($("selRol")) $("selRol").addEventListener("change", (e) => Inv.fijarRol(e.target.value));
 
     $("btnPausa").addEventListener("click", alternarPausa);
     $("btnDetener").addEventListener("click", () => detenerLectura(true));
@@ -1928,7 +1945,9 @@
       Inv.conectar({ agregarMensaje, hablar, confirmar, ocupar, mostrarError, prefijar });
       $("selNivel").value = Inv.nivel().id;
       $("selEnfoque").value = Inv.enfoque().id;
+      if ($("selRol")) $("selRol").value = Inv.rol().id;
     }
+    if (window.InicioSencillo) { try { InicioSencillo.iniciar(); } catch (e) { console.error(e); } }
     llenarAjustes();
     actualizarAvisoClave();
     conectarEventos();

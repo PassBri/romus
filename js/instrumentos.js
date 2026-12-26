@@ -51,8 +51,23 @@ window.Instrumentos = (function () {
     }
     if (tipo === "medias") {
       const d = Math.max(0.05, +v.d || 0.5);
-      const n = Math.ceil(2 * Math.pow((z + zb) / d, 2));
-      return Object.assign(ajustar(n), { porGrupo: true, formula: "n por grupo = 2 · (Zα/2 + Zβ)² / d²", z, zb, d });
+      const n = Math.ceil(2 * Math.pow((z + zb) / d, 2) + z * z / 4); // con la corrección de Guenther, como G*Power
+      return Object.assign(ajustar(n), { porGrupo: true, formula: "n por grupo = 2 · (Zα/2 + Zβ)² / d² + Zα/2² / 4", z, zb, d });
+    }
+    if (tipo === "pareado") {
+      // Medidas repetidas (t pareada): n = ((Zα/2 + Zβ)/dz)² + Zα/2²/2 (corrección de Guenther), igual que G*Power.
+      const d = Math.max(0.05, +v.d || 0.5);
+      const n = Math.ceil(Math.pow((z + zb) / d, 2) + z * z / 2);
+      return Object.assign(ajustar(n), { formula: "n = [(Zα/2 + Zβ) / dz]² + Zα/2² / 2", z, zb, d });
+    }
+    if (tipo === "conglomerados") {
+      // Dos brazos con asignación por conglomerados: n individual × efecto de diseño 1 + (m − 1)·ICC.
+      const d = Math.max(0.05, +v.d || 0.3), m = Math.max(1, Math.round(+v.m || 25)), icc = Math.min(0.9, Math.max(0, +String(v.icc == null ? 0.05 : v.icc).replace(",", ".")));
+      const n0 = Math.ceil(2 * Math.pow((z + zb) / d, 2) + z * z / 4);
+      const de = 1 + (m - 1) * icc;
+      const n = Math.ceil(n0 * de);
+      const k = Math.ceil(n / m);
+      return Object.assign(ajustar(n), { porGrupo: true, formula: "n por brazo = 2 · (Zα/2 + Zβ)² / d² × [1 + (m − 1) · ICC]", z, zb, d, m, icc, de, n0, k });
     }
     if (tipo === "correlacion") {
       const r = Math.min(0.95, Math.max(0.05, +v.r || 0.3));
@@ -68,6 +83,8 @@ window.Instrumentos = (function () {
     if (tipo === "finita") t = `El tamaño de la muestra se calculó con la fórmula para poblaciones finitas, con un nivel de confianza del ${conf} % (Z = ${dec(r.z, 2)}), un margen de error del ${dec(r.e * 100, 1).replace(",0", "")} % y una proporción esperada de p = ${dec(r.p, 2)}. Con una población de N = ${fmt(r.N)}, la muestra mínima es de n = ${fmt(r.n)} participantes`;
     if (tipo === "infinita") t = `Como el tamaño de la población es desconocido, el tamaño de la muestra se calculó con la fórmula para poblaciones infinitas, con un nivel de confianza del ${conf} % (Z = ${dec(r.z, 2)}), un margen de error del ${dec(r.e * 100, 1).replace(",0", "")} % y p = ${dec(r.p, 2)}, lo que da una muestra mínima de n = ${fmt(r.n)} participantes`;
     if (tipo === "medias") t = `El tamaño de la muestra se estimó para comparar dos medias, con un nivel de significancia de α = ${dec(1 - conf / 100, 2).replace(/^0/, "")}, una potencia estadística del ${v.potencia || 80} % y un tamaño del efecto esperado de d = ${dec(r.d, 2)}; se requieren n = ${fmt(r.n)} participantes por grupo`;
+    if (tipo === "pareado") t = `El tamaño de la muestra se estimó para comparar las mediciones antes y después en un mismo grupo (prueba t para muestras relacionadas), con α = ${dec(1 - conf / 100, 2).replace(/^0/, "")}, una potencia del ${v.potencia || 80} % y un tamaño del efecto esperado de dz = ${dec(r.d, 2)}; se requieren n = ${fmt(r.n)} participantes`;
+    if (tipo === "conglomerados") t = `Como la intervención se asigna por conglomerados, el tamaño de la muestra se estimó para comparar dos medias (α = ${dec(1 - conf / 100, 2).replace(/^0/, "")}, potencia del ${v.potencia || 80} %, d = ${dec(r.d, 2)}), que requiere ${fmt(r.n0)} participantes por brazo con asignación individual, y se multiplicó por el efecto de diseño 1 + (m − 1) · ICC = ${dec(r.de, 2)}, con m = ${fmt(r.m)} personas por conglomerado e ICC = ${dec(r.icc, 2)}. Se requieren n = ${fmt(r.n)} participantes por brazo, es decir, ${fmt(r.k)} conglomerados por brazo`;
     if (tipo === "correlacion") t = `El tamaño de la muestra se estimó para detectar una correlación de r = ${dec(r.r, 2)}, con α = ${dec(1 - conf / 100, 2).replace(/^0/, "")} (bilateral) y una potencia del ${v.potencia || 80} %; se requieren n = ${fmt(r.n)} participantes`;
     if (r.final > r.n) t += `. Considerando una pérdida esperada del ${v.perdida} %, se invitará a ${fmt(r.final)}${r.porGrupo ? " por grupo" : ""}`;
     return t + ".";
@@ -77,7 +94,7 @@ window.Instrumentos = (function () {
     const c = el("div", "inv-cuerpo muestra");
     c.appendChild(el("p", "guia-resumen", "Calculo el tamaño mínimo de tu muestra y te dejo el párrafo redactado para la metodología."));
     const sel = el("select", "ajuste");
-    [["finita", "Encuesta · conozco el tamaño de la población"], ["infinita", "Encuesta · población desconocida o muy grande"], ["medias", "Comparar dos grupos (pre/post, experimental/control)"], ["correlacion", "Relación entre dos variables (correlación)"], ["cualitativo", "Estudio cualitativo"], ["corpus", "Investigación teórica · corpus documental"]].forEach(([k, t]) => { const o = el("option", "", t); o.value = k; sel.appendChild(o); });
+    [["finita", "Encuesta · conozco el tamaño de la población"], ["infinita", "Encuesta · población desconocida o muy grande"], ["medias", "Comparar dos grupos distintos (experimental y control)"], ["pareado", "El mismo grupo antes y después (pre/post)"], ["conglomerados", "Grupos o sedes completas asignadas (conglomerados)"], ["correlacion", "Relación entre dos variables (correlación)"], ["cualitativo", "Estudio cualitativo"], ["corpus", "Investigación teórica · corpus documental"]].forEach(([k, t]) => { const o = el("option", "", t); o.value = k; sel.appendChild(o); });
     const l0 = el("label", "campo-pro"); l0.append(el("span", "", "¿Qué vas a hacer?"), sel); c.appendChild(l0);
     const campos = el("div", "apa-campos"); c.appendChild(campos);
     const salida = el("div", "inv-cuerpo"); c.appendChild(salida);
@@ -88,9 +105,11 @@ window.Instrumentos = (function () {
       const t = sel.value;
       if (t === "finita") campo("N", "Tamaño de la población (N)", "", "Por ejemplo, todos los estudiantes de sexto de la institución.");
       if (t === "finita" || t === "infinita") { campo("error", "Margen de error (%)", 5, "Lo usual es 5 %. Si tu población es pequeña, puedes usar 5 a 10 %."); campo("p", "Proporción esperada p (%)", 50, "Si no la conoces, deja 50 %: da la muestra más segura."); }
+      if (t === "pareado") campo("d", "Tamaño del efecto esperado (dz, cambio medio / DE del cambio)", 0.5, "0,2 pequeño · 0,5 mediano · 0,8 grande. Si no hay estudios previos, usa 0,5.");
+      if (t === "conglomerados") { campo("d", "Tamaño del efecto esperado (d de Cohen)", 0.3, "En intervenciones escolares o comunitarias suele ser pequeño: 0,2 a 0,3."); campo("m", "Personas por conglomerado (promedio)", 25, "Por ejemplo, estudiantes por curso o por sede."); campo("icc", "Correlación intraclase (ICC)", 0.05, "En educación suele estar entre 0,01 y 0,20. Si no la conoces, usa 0,05 y dilo."); }
       if (t === "medias") campo("d", "Tamaño del efecto esperado (d de Cohen)", 0.5, "0,2 pequeño · 0,5 mediano · 0,8 grande. Si no hay estudios previos, usa 0,5.");
       if (t === "correlacion") campo("r", "Correlación esperada (r)", 0.3, "0,1 débil · 0,3 moderada · 0,5 fuerte.");
-      if (t !== "cualitativo" && t !== "corpus") { campo("confianza", "Nivel de confianza", 95); if (t === "medias" || t === "correlacion") campo("potencia", "Potencia estadística", 80); campo("perdida", "Pérdida esperada de participantes (%)", 10, "Para compensar a quienes no respondan o se retiren."); }
+      if (t !== "cualitativo" && t !== "corpus") { campo("confianza", "Nivel de confianza", 95); if (/^(medias|pareado|conglomerados|correlacion)$/.test(t)) campo("potencia", "Potencia estadística", 80); campo("perdida", "Pérdida esperada de participantes (%)", 10, "Para compensar a quienes no respondan o se retiren."); }
       pintar();
     }
     function pintar() {
@@ -121,6 +140,7 @@ window.Instrumentos = (function () {
       salida.appendChild(etiqueta("calculo", r.formula));
       const big = el("div", "resultado-calc", `n = ${fmt(r.n)}${r.porGrupo ? " por grupo" : ""}`);
       salida.appendChild(big);
+      if (r.k) salida.appendChild(el("p", "inv-nota", `Son ${fmt(r.k)} conglomerados por brazo (efecto de diseño ${dec(r.de, 2)}). Sin conglomerados bastarían ${fmt(r.n0)} por brazo.`));
       if (r.final > r.n) salida.appendChild(el("p", "inv-nota", `Con ${v.perdida} % de pérdida, invita a ${fmt(r.final)}${r.porGrupo ? " por grupo" : ""}.`));
       const txt = redaccion(t, v, r);
       salida.appendChild(el("p", "guia-resumen", txt));
@@ -145,6 +165,9 @@ window.Instrumentos = (function () {
     const tipo = tipoForzado || ({ cualitativo: "guion", teorico: "ficha" }[Inv.enfoque().id] || "cuestionario");
     if (tipo === "ficha") return fichaDocumental(doc, signal);
     const cuali = tipo === "guion";
+    // Modo Tutor: Romus arma la matriz y deja un solo ítem modelo por dimensión; el estudiante redacta los demás.
+    const tutor = Inv.modoTutor ? Inv.modoTutor() : false;
+    const reglaTutor = tutor ? `\nMODO TUTOR (elegido por el estudiante): propón la estructura completa (variables, dimensiones e indicadores, o categorías y subcategorías), pero escribe SOLO UN ${cuali ? "pregunta" : "ítem"} modelo por ${cuali ? "categoría" : "dimensión"}. El estudiante redactará los demás. En «advertencias» dile qué debe cuidar al escribirlos.` : "";
     let d;
     if (!cuali) {
       d = await pedirHerramienta("cuestionario", "Cuestionario tipo Likert construido desde la operacionalización del proyecto.",
@@ -161,7 +184,7 @@ window.Instrumentos = (function () {
         }, required: ["titulo", "escala", "dimensiones"] },
         `Diseña el cuestionario del proyecto a partir de su operacionalización (variables, dimensiones e indicadores). Si el documento no la tiene completa, propónla desde los objetivos y anótalo en «advertencias».
 Reglas de redacción de ítems: una sola idea por ítem, afirmaciones claras y breves, sin dobles negaciones, sin términos técnicos, adaptadas a la población (si son niños, frases muy sencillas). Entre 2 y 4 ítems por indicador, máximo 40 en total. Incluye algunos ítems invertidos (marcados) para controlar la aquiescencia.
-Nivel: ${Inv.nivel().nombre}.
+Nivel: ${Inv.nivel().nombre}.${reglaTutor}
 
 DOCUMENTO:
 ${doc.texto}`, signal);
@@ -178,7 +201,7 @@ ${doc.texto}`, signal);
           advertencias: { type: "array", items: { type: "string" } }
         }, required: ["titulo", "categorias"] },
         `Diseña el guion de entrevista semiestructurada del proyecto a partir de sus categorías y subcategorías (o de sus objetivos, si no las tiene; anótalo en «advertencias»).
-Reglas: preguntas abiertas, neutrales, de una idea; sin preguntas que sugieran la respuesta; empieza por lo general y cómodo; 2 a 4 preguntas por subcategoría con repreguntas para profundizar. Máximo 20 preguntas. Lenguaje adecuado a la población.
+Reglas: preguntas abiertas, neutrales, de una idea; sin preguntas que sugieran la respuesta; empieza por lo general y cómodo; 2 a 4 preguntas por subcategoría con repreguntas para profundizar. Máximo 20 preguntas. Lenguaje adecuado a la población.${reglaTutor}
 
 DOCUMENTO:
 ${doc.texto}`, signal);
@@ -194,7 +217,8 @@ ${doc.texto}`, signal);
     registrar(cuali ? "Guion de entrevista" : "Cuestionario", `${k} ${cuali ? "preguntas" : "ítems"}`, "modelo");
 
     const c = el("div", "inv-cuerpo instrumento");
-    c.appendChild(etiqueta("modelo", "borrador para validar con jueces y prueba piloto"));
+    c.appendChild(etiqueta("modelo", tutor ? "modo Tutor · estructura y un modelo; los demás los escribes tú" : "borrador para validar con jueces y prueba piloto"));
+    if (tutor) c.appendChild(el("p", "inv-nota", `Estás en modo Tutor: te doy la matriz y un ${cuali ? "pregunta" : "ítem"} de ejemplo por ${cuali ? "categoría" : "dimensión"}. Escribe los demás siguiendo ese modelo y luego valídalos con jueces.`));
     c.appendChild(el("p", "guia-resumen", cuali ? `Guion con ${k} preguntas en ${(d.categorias || []).length} categorías.` : `Cuestionario de ${k} ítems en ${(d.dimensiones || []).length} dimensiones, con escala de ${(d.escala || []).length} opciones (${(d.escala || []).join(", ")}).`));
     const det = el("details", "apa-cat"); det.appendChild(el("summary", "", cuali ? "Ver preguntas" : "Ver ítems"));
     if (!cuali) (d.dimensiones || []).forEach(dm => { det.appendChild(el("b", "", `${dm.variable} · ${dm.dimension}`)); const ol = el("ul", "guia-puntos"); (dm.indicadores || []).forEach(ind => (ind.items || []).forEach(it => ol.appendChild(el("li", "", `${it.codigo}. ${it.texto}${it.invertido ? " (invertido)" : ""}`)))); det.appendChild(ol); });

@@ -408,6 +408,49 @@ ${doc.texto}`);
   ];
   const RUBROS = ["Personal", "Equipos", "Software", "Materiales e insumos", "Salidas de campo", "Servicios técnicos", "Bibliografía", "Publicaciones y divulgación", "Viajes y eventos", "Administración"];
   const PRODUCTOS = [["Artículo en revista indexada", "Generación de nuevo conocimiento"], ["Ponencia en evento académico", "Apropiación social del conocimiento"], ["Conjunto de datos abierto", "Generación de nuevo conocimiento"], ["Dirección de trabajo de grado", "Formación de recurso humano"], ["Guía, cartilla o protocolo", "Desarrollo tecnológico e innovación"]];
+  /** Calculadora de presupuesto por rubros: suma contrapartida y solicitado, porcentajes y alertas de topes usuales. */
+  function calculadoraPresupuesto(el) {
+    const clave = "romus.presupuesto." + (H().claveDoc ? H().claveDoc() : "doc");
+    let val = {}; try { val = JSON.parse(localStorage.getItem(clave) || "{}"); } catch (e) { val = {}; }
+    const caja = el("details", "inv-mas presupuesto"); caja.open = true;
+    caja.appendChild(el("summary", "", "Calcular el presupuesto"));
+    const tb = el("table", "tabla-mini presupuesto-tabla");
+    const cab = el("tr"); ["Rubro", "Contrapartida", "Solicitado", "%"].forEach(t => cab.appendChild(el("th", "", t))); tb.appendChild(cab);
+    const filas = {};
+    const num = (x) => { const n = Number(String(x || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+    const fmt = (n) => "$" + Math.round(n).toLocaleString("es-CO");
+    RUBROS.forEach(r => {
+      const tr = el("tr"); tr.appendChild(el("td", "", r));
+      const ins = ["c", "s"].map(k => { const td = el("td"); const i = el("input", "ajuste"); i.inputMode = "numeric"; i.setAttribute("aria-label", `${r}: ${k === "c" ? "contrapartida" : "solicitado"}`); i.value = (val[r] && val[r][k]) || ""; i.oninput = recalcular; td.appendChild(i); tr.appendChild(td); return i; });
+      const pc = el("td", "num", ""); tr.appendChild(pc);
+      filas[r] = { c: ins[0], s: ins[1], pc }; tb.appendChild(tr);
+    });
+    const tot = el("tr", "total"); const tC = el("td", "num"), tS = el("td", "num"), tT = el("td", "num"); tot.append(el("td", "", "Total"), tC, tS, tT); tb.appendChild(tot);
+    const envoltura = el("div", "scroll-x"); envoltura.appendChild(tb); caja.appendChild(envoltura);
+    const resumen = el("p", "inv-nota"); caja.appendChild(resumen);
+    const alertas = el("ul", "reporte-lista"); caja.appendChild(alertas);
+    function recalcular() {
+      let C = 0, S = 0; const v = {};
+      RUBROS.forEach(r => { const c = num(filas[r].c.value), sv = num(filas[r].s.value); C += c; S += sv; v[r] = { c: filas[r].c.value, s: filas[r].s.value, total: c + sv }; });
+      const T = C + S;
+      RUBROS.forEach(r => { filas[r].pc.textContent = T ? Math.round(v[r].total / T * 100) + " %" : ""; });
+      tC.textContent = fmt(C); tS.textContent = fmt(S); tT.textContent = T ? "100 %" : "";
+      resumen.textContent = T ? `Total del proyecto ${fmt(T)}: pides ${fmt(S)} (${Math.round(S / T * 100)} %) y tu institución pone ${fmt(C)} (${Math.round(C / T * 100)} %).` : "Escribe los valores en pesos; los totales y porcentajes se calculan solos.";
+      alertas.innerHTML = "";
+      const avisa = (t) => alertas.appendChild(el("li", "falta", t));
+      if (T) {
+        if (v.Personal.total / T > 0.7) avisa("Personal supera el 70 % del total: muchas convocatorias ponen un tope; revisa los términos de referencia.");
+        if (v["Administración"].total / T > 0.1) avisa("Administración supera el 10 %: suele tener tope.");
+        if (v.Equipos.total / T > 0.3) avisa("Equipos supera el 30 %: justifica por qué no se pueden alquilar o usar los de la institución.");
+        if (C === 0) avisa("No hay contrapartida: casi todas las convocatorias la piden o la puntúan.");
+      }
+      try { localStorage.setItem(clave, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
+      ultimoPresupuesto = { v, C, S, T };
+    }
+    recalcular();
+    return caja;
+  }
+  let ultimoPresupuesto = null;
   async function convocatoria(partes) {
     const { tarjeta, el, registrar } = H();
     const n = Inv.nivel();
@@ -420,6 +463,7 @@ ${doc.texto}`);
       const b = el("button", "boton primario", "Insertar en el documento");
       b.onclick = () => { const sel = Object.keys(checks).filter(k => checks[k].checked); if (sel.length) H().ejecutar(() => convocatoria(sel)); };
       c.appendChild(b);
+      if (n.id === "posdoctorado" || (Inv.rol && Inv.rol().id === "investigador")) c.appendChild(calculadoraPresupuesto(el));
       c.appendChild(el("p", "inv-nota", "Los rubros y la tipología de productos siguen el uso común en convocatorias colombianas; ajústalos a los términos de referencia de la tuya."));
       tarjeta(n.id === "posdoctorado" ? "Kit de convocatoria" : "Plan de gestión de datos", c);
       return;
@@ -436,7 +480,10 @@ ${doc.texto}`);
       if (partes.includes("presupuesto")) {
         tit("Presupuesto por rubros");
         guia("Romus · Escribe los valores en pesos colombianos y separa lo que pides a la convocatoria de la contrapartida de tu institución.");
-        tabla([["Rubro", "Descripción y justificación", "Contrapartida", "Solicitado", "Total"]].concat(RUBROS.map(r => [r, "", "", "", ""])).concat([["Total", "", "", "", ""]]));
+        const P = ultimoPresupuesto && ultimoPresupuesto.T ? ultimoPresupuesto : null;
+        const $f = (x) => x ? "$" + Math.round(x).toLocaleString("es-CO") : "";
+        const nn = (x) => { const k = Number(String(x || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".")); return isFinite(k) ? k : 0; };
+        tabla([["Rubro", "Descripción y justificación", "Contrapartida", "Solicitado", "Total"]].concat(RUBROS.map(r => P ? [r, "", $f(nn(P.v[r].c)), $f(nn(P.v[r].s)), $f(P.v[r].total)] : [r, "", "", "", ""])).concat([P ? ["Total", "", $f(P.C), $f(P.S), $f(P.T)] : ["Total", "", "", "", ""]]));
       }
       if (partes.includes("productos")) {
         tit("Productos esperados");

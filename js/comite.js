@@ -235,8 +235,8 @@ ${ctx.doc.texto}`);
     caja.appendChild(hilo);
 
     if (!st.ocupado && st.opciones.length) {
-      const ops = el("div", "inv-acciones");
-      st.opciones.forEach(o => { const b = el("button", "boton secundario", o); b.onclick = () => responder(o); ops.appendChild(b); });
+      const ops = el("div", "inv-acciones comite-opciones");
+      st.opciones.forEach(o => { const b = el("button", "boton secundario comite-opcion", o); b.onclick = () => responder(o); ops.appendChild(b); });
       caja.appendChild(ops);
     }
     const fila = el("div", "comite-entrada");
