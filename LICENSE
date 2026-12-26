@@ -1,0 +1,54 @@
+LICENCIA DE USO DE ROMUS
+Copyright © 2026 Brian Gonzalo Suárez Acevedo. Todos los derechos reservados.
+
+"Romus" es el complemento para Word y PowerPoint de este repositorio: su
+código, textos, diseño, imágenes, instalador y documentación. "El autor" es
+Brian Gonzalo Suárez Acevedo.
+
+1. USO PERSONAL
+   Cualquier persona puede instalar y usar, para su propio trabajo, la versión
+   de Romus que el autor publica. Las funciones de Romus Pro requieren un
+   código entregado por el autor, salvo la prueba incluida. Este permiso no es
+   exclusivo ni transferible.
+
+2. INSTITUCIONES
+   Una universidad, colegio, grupo de investigación, empresa u otra
+   organización necesita un permiso escrito del autor para adoptar Romus,
+   instalarlo a sus miembros, alojarlo en sus servidores u ofrecerlo como
+   parte de un servicio.
+
+3. LO QUE NO SE PERMITE SIN AUTORIZACIÓN ESCRITA DEL AUTOR
+   a) Copiar Romus para distribuirlo, publicarlo, venderlo o alquilarlo.
+   b) Modificarlo o crear obras derivadas.
+   c) Quitar, eludir o alterar los límites o los códigos de Romus Pro, o
+      compartir esos códigos.
+   d) Quitar los avisos de autoría.
+   e) Usar el nombre Romus o sus logotipos para otro producto.
+
+4. LO QUE CREAS CON ROMUS ES TUYO
+   El autor no reclama derechos sobre los documentos que escribas con Romus.
+
+5. CONTENIDO DEL LIBRO
+   js/teoria.js contiene extractos y síntesis de: Suárez Acevedo, B. G. (2025).
+   Teoría: conocimiento científico (2.ª ed.). RouteToTop. Todos los derechos
+   reservados. Puede consultarse dentro de Romus, pero no extraerse para
+   publicarlo.
+
+6. COMPONENTES DE TERCEROS
+   Conservan sus propias licencias, que esta no limita. Están en
+   AVISOS-DE-TERCEROS.md.
+
+7. DERECHOS QUE NO CAMBIAN
+   Esta licencia no limita los usos que la ley permite sin autorización ni los
+   derechos que los términos de GitHub dan a sus usuarios sobre los
+   repositorios públicos.
+
+8. SIN GARANTÍA
+   Romus se entrega tal como está. Hasta donde la ley lo permita, el autor no
+   garantiza que no tenga errores ni responde por los daños de su uso. Quien
+   lo usa debe revisar los resultados de la inteligencia artificial.
+
+9. FIN DEL PERMISO
+   El permiso termina si no se cumplen estas condiciones.
+
+Para pedir un permiso: https://github.com/PassBri

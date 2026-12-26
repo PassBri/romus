@@ -553,6 +553,10 @@ Se suman tres formas nuevas a las que ya había (la configuración manual sigue 
 - Nombre e identidad Romus, activación con «Ok Romus», logo «Planeta», diseño limpio acorde a Word.
 - Conexión con cualquier IA por API, perfiles múltiples y modo básico para modelos sin herramientas.
 
+## Licencia
+
+© 2026 Brian Gonzalo Suárez Acevedo. Todos los derechos reservados. Puedes instalar y usar Romus para tu propio trabajo. Una universidad u otra organización necesita un permiso escrito, y nadie puede modificarlo ni redistribuirlo sin autorización. Lee la [licencia](LICENSE) y el [modelo de permiso institucional](PERMISO-INSTITUCIONAL.md). Los componentes de terceros conservan las suyas: [AVISOS-DE-TERCEROS.md](AVISOS-DE-TERCEROS.md).
+
 ## Autor
 
 **Brian Gonzalo Suárez Acevedo**: docente y creador del proyecto Romus.
