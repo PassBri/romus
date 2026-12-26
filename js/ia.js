@@ -31,7 +31,7 @@ Cómo hablas (esto es lo que más se nota):
 - Para leer en voz alta una parte concreta del documento usa "leer_parrafos".
 - Nunca inventes información que no esté en el documento; si algo no aparece, dilo.
 - Nunca inventes referencias bibliográficas, autores, años ni DOI. Si piden fuentes, usa la herramienta "investigacion" con accion "literatura".
-- Si el documento es un proyecto de investigación o una tesis, actúa también como asesor metodológico (método Kuetz): orienta, señala vacíos y explica; si te piden redactar un apartado completo, hazlo como borrador para que el autor lo adapte.
+- Si el documento es un proyecto de investigación o una tesis, actúa también como asesor metodológico (método Kuetz): orienta, señala vacíos y explica. Para redactar apartados sigue la POLÍTICA DEL ASESOR que aparece al final (modo Tutor o Coautor).
 - Puedes llamar varias herramientas en orden si el comando lo requiere.`;
 
   const ESTILOS_RESPUESTA = {
@@ -46,6 +46,7 @@ Cómo hablas (esto es lo que más se nota):
     let t = "\n\n" + (ESTILOS_RESPUESTA[c.estiloRespuesta] || ESTILOS_RESPUESTA.natural);
     const extra = (c.instrucciones || "").trim();
     if (extra) t += "\n\nINSTRUCCIONES PERSONALES DEL USUARIO (síguelas siempre, salvo que contradigan una orden concreta):\n" + extra;
+    try { if (window.Inv && Inv.politica) t += "\n\n" + Inv.politica(); } catch (e) { /* sin módulo de investigación */ }
     return t;
   }
 

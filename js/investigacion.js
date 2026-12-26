@@ -200,16 +200,47 @@ window.Inv = (function () {
   /* ================= Registro de uso de IA ================= */
 
   const CLAVE_REG = "romus.registroIA.v1";
-  function claveDoc() { try { return (Office.context.document.url || "documento-sin-nombre"); } catch (e) { return "documento-sin-nombre"; } }
-  function leerRegistro() { try { return (JSON.parse(localStorage.getItem(CLAVE_REG) || "{}")[claveDoc()]) || []; } catch (e) { return []; } }
+  /* ---------- Datos que viajan dentro del .docx ----------
+     Word guarda estos ajustes en el propio archivo (Office.context.document.settings): el proyecto y el registro
+     de uso de IA siguen al documento aunque se renombre, se mueva, se abra en otro equipo o lo abra el director.
+     localStorage queda como copia rápida en este equipo. */
+  function ajustesDoc() { try { return Office.context.document.settings || null; } catch (e) { return null; } }
+  function docLeer(clave) { const a = ajustesDoc(); if (!a) return null; try { const v = a.get(clave); return v == null ? null : v; } catch (e) { return null; } }
+  let tGuardarDoc = null;
+  function docGuardar(clave, valor) {
+    const a = ajustesDoc(); if (!a) return false;
+    try { a.set(clave, valor); } catch (e) { return false; }
+    clearTimeout(tGuardarDoc);
+    tGuardarDoc = setTimeout(() => { try { a.saveAsync(() => {}); } catch (e) { /* Word sin ajustes */ } }, 400);
+    return true;
+  }
+  /** Identificador propio del documento: distingue los documentos que aún no se han guardado. */
+  function idDoc() {
+    let id = docLeer("romus.id");
+    if (!id) { id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); if (!docGuardar("romus.id", id)) return ""; }
+    return id;
+  }
+  function claveDoc() {
+    let url = ""; try { url = Office.context.document.url || ""; } catch (e) { /* fuera de Word */ }
+    if (url) return url;
+    const id = idDoc();
+    return id ? "sin-guardar:" + id : "documento-sin-nombre";
+  }
+  function leerRegistro() {
+    let local = [];
+    try { local = (JSON.parse(localStorage.getItem(CLAVE_REG) || "{}")[claveDoc()]) || []; } catch (e) { local = []; }
+    const enDoc = docLeer("romus.registroIA");
+    return Array.isArray(enDoc) && enDoc.length > local.length ? enDoc : local;
+  }
   function registrar(accion, detalle, origen) {
     try {
       const todo = JSON.parse(localStorage.getItem(CLAVE_REG) || "{}");
-      const lista = todo[claveDoc()] || [];
+      const lista = leerRegistro().slice();
       const p = window.Config ? Config.perfil() : null;
       lista.push({ fecha: new Date().toISOString(), accion, detalle: String(detalle || "").slice(0, 160), origen: origen || "modelo", modelo: p ? `${p.nombre} · ${p.modelo}` : "" });
       todo[claveDoc()] = lista.slice(-300);
       localStorage.setItem(CLAVE_REG, JSON.stringify(todo));
+      docGuardar("romus.registroIA", lista.slice(-150));
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -239,9 +270,53 @@ window.Inv = (function () {
     return Array.from(new Set(norm(texto).replace(/[^a-zñ0-9 ]/g, " ").split(" ").filter(w => w.length >= 6 && !VACIAS.has(w) && !NO_CONCEPTO.test(w) && !/^[a-zñ]+(ar|er|ir)$/.test(w))));
   }
 
-  async function documentoNumerado() {
+  /** Documento numerado para la IA. En tesis largas se lee por capítulos; «prioridad» son los apartados
+      (expresiones regulares sobre el título) que la herramienta necesita completos. */
+  const PRIORIDAD = {
+    planteamiento: [/planteamiento|problema|pregunta|objetivo|justificaci|hip[oó]tesis|supuesto/i],
+    metodo: [/metodolog|dise[ñn]o|enfoque|poblaci|muestra|participantes|t[eé]cnicas|instrumento|an[aá]lisis de datos|variables|categor/i],
+    cierre: [/resultado|hallazgo|discusi|conclusi|recomendaci|limitaci/i]
+  };
+  let coberturaPendiente = null;
+  async function documentoNumerado(prioridad) {
     const parrafos = await Doc.leerParrafos();
-    return { parrafos, texto: Doc.construirContexto(parrafos, null) };
+    const pri = prioridad || PRIORIDAD.planteamiento.concat(PRIORIDAD.metodo, PRIORIDAD.cierre);
+    const texto = Doc.contextoPorSecciones ? Doc.contextoPorSecciones(parrafos, pri) : Doc.construirContexto(parrafos, null);
+    const cob = Doc.ultimaCobertura;
+    coberturaPendiente = cob && !cob.completo ? Object.assign({ cuando: Date.now() }, cob) : null;
+    return { parrafos, texto, cobertura: cob };
+  }
+  /** Aviso visible cuando la IA no pudo leer todo el documento. */
+  function avisoCobertura() {
+    const c = coberturaPendiente; coberturaPendiente = null;
+    if (!c || Date.now() - c.cuando > 5 * 60 * 1000) return null;
+    const d = document.createElement("details"); d.className = "inv-cobertura";
+    const s = document.createElement("summary");
+    s.textContent = `Tu documento es largo: leí completos los apartados clave y de ${c.resumidas.length} ${c.resumidas.length === 1 ? "apartado" : "apartados"} solo el comienzo y el cierre.`;
+    d.appendChild(s);
+    const p = document.createElement("p");
+    p.textContent = "Leídos en parte: " + c.resumidas.slice(0, 12).join(" · ") + (c.resumidas.length > 12 ? " …" : "") + ". Para revisar uno a fondo, selecciónalo en Word y pregúntame en el chat.";
+    d.appendChild(p);
+    return d;
+  }
+
+  /* ================= Política del asesor (nivel + enfoque + modo) =================
+     Una sola fuente de verdad para todo lo que Romus le pide a la IA: el chat, las herramientas y el Comité. */
+  function modoTutor() { return (Config.get().modoAyuda || "tutor") === "tutor"; }
+  const ANDAMIAJE = {
+    pregrado: "Explica cada término técnico con palabras sencillas y da un ejemplo breve; un paso a la vez.",
+    especializacion: "Enfoca la ayuda en la aplicación práctica y en los indicadores de la intervención.",
+    maestria: "Exige rigor metodológico y diálogo con el estado del arte; pide que el estudiante justifique sus decisiones.",
+    doctorado: "Trátalo como un colega en formación: cuestiona el aporte original, el posicionamiento epistemológico y la coherencia entre capítulos.",
+    posdoctorado: "Trátalo como un par: céntrate en impacto, transferencia, financiación y productos."
+  };
+  function politica() {
+    const n = nivel(), e = enfoque();
+    const base = `POLÍTICA DEL ASESOR (aplica si el documento es un proyecto de investigación o una tesis). Nivel: ${n.nombre}. Enfoque: ${e.nombre.toLowerCase()}. ${ANDAMIAJE[n.id] || ""}`;
+    const tutor = modoTutor() && !(window.Asesor && Asesor.creandoComoCoautor && Asesor.creandoComoCoautor());
+    return base + (tutor
+      ? `\nMODO TUTOR (elegido por el estudiante): no redactes por él apartados del trabajo (problema, pregunta, objetivos, justificación, marco teórico, metodología, resultados, discusión ni conclusiones). Guía con preguntas, criterios, una estructura sugerida y ejemplos breves sobre OTRO tema. Sí puedes corregir, comentar, explicar y mejorar frases que él ya escribió. Si te pide redactar un apartado, dile con amabilidad que estás en modo Tutor, dale el andamiaje para que lo escriba él y recuérdale que puede cambiar a Coautor en Ajustes → Asesor de investigación.`
+      : `\nMODO COAUTOR (elegido por el estudiante): puedes redactar borradores de apartados; preséntalos siempre como borrador para que el autor los lea, verifique y adapte, y nunca inventes datos, resultados ni fuentes.`);
   }
 
   function sistemaAsesor() {
@@ -254,7 +329,9 @@ Reglas:
 - La exigencia se ajusta al nivel: en pregrado, claridad y viabilidad; en especialización, aplicabilidad; en maestría, rigor metodológico y estado del arte; en doctorado, aporte original y posicionamiento epistemológico; en posdoctorado, impacto, transferencia y financiación.
 - Cuando cites evidencia del documento, copia el fragmento LITERAL (tal cual aparece), corto (máximo 25 palabras).
 - Nunca inventes referencias bibliográficas, autores ni datos.
-- Escribe en español claro y profesional, sin markdown.`;
+- Escribe en español claro y profesional, sin markdown.
+
+${politica()}`;
   }
 
   async function pedirHerramienta(nombre, descripcion, esquema, mensaje, signal) {
@@ -272,7 +349,10 @@ Reglas:
     const h = document.createElement("b"); h.textContent = titulo;
     const x = document.createElement("button"); x.className = "enlace-sutil"; x.textContent = "Cerrar"; x.onclick = () => { caja.innerHTML = ""; caja.classList.add("oculto"); };
     cab.append(h, x);
-    caja.append(cab, contenido);
+    const aviso = avisoCobertura();
+    caja.append(cab);
+    if (aviso) caja.append(aviso);
+    caja.append(contenido);
     caja.classList.remove("oculto");
     caja.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -384,7 +464,7 @@ Reglas:
   const NOMBRE_EL = { problema: "Problema", pregunta: "Pregunta", objetivo_general: "Objetivo general", objetivos_especificos: "Objetivos específicos", metodologia: "Metodología", resultados: "Resultados esperados" };
 
   async function coherencia(signal) {
-    const doc = await documentoNumerado();
+    const doc = await documentoNumerado(PRIORIDAD.planteamiento.concat(PRIORIDAD.metodo));
     if (doc.parrafos.filter(p => p.texto.trim()).length < 3) throw new Error("El documento está casi vacío. Escribe al menos el problema y los objetivos, o di «inserta la estructura».");
     const d = await pedirHerramienta("matriz_coherencia",
       "Ubica los elementos del proyecto y evalúa cada eslabón de coherencia.",
@@ -1142,16 +1222,52 @@ Reglas:
       ["🧰", "Ver todas las herramientas", "Organizadas por etapa: planear, fundamentar, diseñar, analizar, escribir y entregar.", () => { const d = document.getElementById("detHerramientas"); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); } }],
       ["❓", "Tengo una duda concreta", "Pregúntame: «¿qué es la saturación?», «¿cómo calculo la muestra?»…", () => indiceGuia()]
     ];
-    opciones.forEach(([ico, t, d, fn]) => {
+    // El asesor propone primero UN paso, calculado con el documento (sin IA); lo demás queda a un clic.
+    const hoy = el("div", "asesor-hoy");
+    hoy.appendChild(el("div", "inv-sub", "Te recomiendo ahora"));
+    hoy.appendChild(el("p", "inv-nota", "Leyendo tu documento…"));
+    c.appendChild(hoy);
+    const boton = ([ico, t, d, fn]) => {
       const b = el("button", "asesor-op");
       b.append(el("i", "", ico));
       const tx = el("span", ""); tx.append(el("b", "", t), el("small", "", d)); b.appendChild(tx);
       b.onclick = fn;
-      c.appendChild(b);
-    });
+      return b;
+    };
+    const CLAVE = new Set(["🗓️", "🧑‍🏫", "👥", "❓"]);
+    opciones.filter(o => CLAVE.has(o[0])).forEach(o => c.appendChild(boton(o)));
+    const mas = el("details", "inv-mas asesor-mas");
+    mas.appendChild(el("summary", "", "Otras cosas que puedo hacer"));
+    opciones.filter(o => !CLAVE.has(o[0])).forEach(o => mas.appendChild(boton(o)));
+    c.appendChild(mas);
+    recomendar(hoy, boton).catch(() => { hoy.lastChild.textContent = "Dime dónde estás y te guío: elige una opción."; });
     c.appendChild(el("p", "inv-nota", "Todo funciona también por voz. Di «Ok Romus, asesor» cuando quieras volver aquí."));
     tarjeta("Asesor de investigación", c);
     ui.hablar("Soy tu asesor de investigación. Dime dónde estás: no sé nada, tengo una idea, ya tengo un borrador, voy a sustentar o quiero construir teoría.");
+  }
+
+  /** Paso siguiente recomendado: si el documento está vacío, empezar; si no, la etapa en curso y lo que le falta. */
+  async function recomendar(caja, boton) {
+    if (!window.Asesor || !Asesor.avance) throw new Error("sin asesor");
+    const a = await Asesor.avance();
+    const nota = caja.lastChild;
+    const n = nivel();
+    let principal, alternativa;
+    if (a.totalPal < 40) {
+      nota.textContent = `Tu documento aún está en blanco. Lo primero es armar la estructura de ${n.producto.toLowerCase()}: cada apartado trae una guía de qué escribir.`;
+      principal = ["🧱", "Insertar la estructura de mi trabajo", `${n.nombre} · enfoque ${enfoque().nombre.toLowerCase()}`, () => ejecutar(insertarEstructura)];
+      alternativa = ["🌱", "Antes, explícame cómo se investiga", "Un recorrido corto, paso a paso.", () => iniciarTutorial()];
+    } else {
+      const f = a.actual;
+      const falta = (f.faltan || [])[0];
+      nota.textContent = `Vas en ${f.nombre} (${a.porc} % del total). ` + (falta && f.palabras > 0 ? `En esta etapa aún no encuentro ${falta}.` : f.consejo);
+      principal = ["🧭", `Trabajar en: ${f.nombre}`, "Qué lograr, qué apartados faltan y las herramientas de esta etapa.", () => (Asesor.etapa ? Asesor.etapa(f.id) : Asesor.miProyecto())];
+      alternativa = a.porc >= 70
+        ? ["🎓", "Prepararme para sustentar", "Simulacro de jurado con preguntas sobre tu documento.", () => { if (window.Jurado) ejecutar(() => Jurado.iniciar(5)); }]
+        : ["🔎", "Revisar lo que llevo", "Coherencia, referencias y rúbrica, con comentarios en tu documento.", () => revisarBorrador()];
+    }
+    const bp = boton(principal); bp.classList.add("recomendada");
+    caja.append(bp, boton(alternativa));
   }
 
   function revisarBorrador() {
@@ -1226,12 +1342,12 @@ Reglas:
   function conectar(funciones) { ui = funciones; }
 
   return {
-    NIVELES, ENFOQUES, nivel, fijarNivel, enfoque, fijarEnfoque, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
+    NIVELES, ENFOQUES, nivel, fijarNivel, enfoque, fijarEnfoque, politica, modoTutor, sinHipotesis, secciones, conectar, comando, etiqueta, registrar, leerRegistro,
     insertarEstructura, idear, coherencia, literatura, citar, evaluarRubrica, declaracion,
     preguntar, indiceGuia, mostrarTema, construir, asesor, iniciarTutorial, pasoTutorial, salirTutorial,
     _apa: apa, _verificar: verificar, citarObra, insertarEstructura, DESCRIPCIONES: GUIAS, _partirNombre: partirNombre, _aOracion: aOracion,
     // Utilidades compartidas con otros módulos (jurado.js)
     _resumenDe: resumenDe,
-    _h: { tarjeta, el, etiqueta, registrar, documentoNumerado, pedirHerramienta, verificar, norm, ejecutar, irA, buscarOpenAlex, apa, claveDoc, get ui() { return ui; } }
+    _h: { tarjeta, el, etiqueta, registrar, documentoNumerado, PRIORIDAD, pedirHerramienta, verificar, norm, ejecutar, irA, buscarOpenAlex, apa, claveDoc, docLeer, docGuardar, get ui() { return ui; } }
   };
 })();

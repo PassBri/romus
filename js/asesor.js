@@ -14,11 +14,19 @@ window.Asesor = (function () {
 
   /* ---------- Estado del proyecto (por documento, solo en este equipo) ---------- */
   function todos() { try { return JSON.parse(localStorage.getItem(CLAVE) || "{}"); } catch (e) { return {}; } }
+  /** El proyecto vive en el .docx (viaja con el archivo) y en una copia local; gana la versión más reciente. */
   function proyecto() {
     const t = todos(); const k = H().claveDoc();
-    return Object.assign({ creado: new Date().toISOString(), fechaFinal: "", hitos: [], sesiones: [], hechos: {} }, t[k] || {});
+    const local = t[k] || null;
+    const enDoc = H().docLeer ? H().docLeer("romus.proyecto") : null;
+    const elegido = (enDoc && (!local || (enDoc.actualizado || "") >= (local.actualizado || ""))) ? enDoc : local;
+    return Object.assign({ creado: new Date().toISOString(), fechaFinal: "", hitos: [], sesiones: [], hechos: {}, decisiones: [] }, elegido || {});
   }
-  function guardar(p) { try { const t = todos(); t[H().claveDoc()] = p; localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) { /* sin almacenamiento */ } }
+  function guardar(p) {
+    p.actualizado = new Date().toISOString();
+    try { const t = todos(); t[H().claveDoc()] = p; localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) { /* sin almacenamiento */ }
+    if (H().docGuardar) H().docGuardar("romus.proyecto", p);
+  }
 
   /* ---------- Etapas del método Kuetz y detección local del avance ---------- */
   const ETAPAS = [
@@ -32,26 +40,70 @@ window.Asesor = (function () {
     { id: "sustentacion", nombre: "Sustentación", re: /^$/, peso: 1, consejo: "Prepara la presentación y practica con el simulacro de jurado." }
   ];
 
+  /* Señales de contenido por etapa, con reglas fijas (sin IA). Cada una dice qué falta en palabras del estudiante. */
+  const CITA = /\([A-ZÁÉÍÓÚÑ][^()]{1,80}?,?\s(19|20)\d{2}[a-z]?(,\s*p\.?\s*\d+)?\)|[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(\s(y|&|et al\.)\s?[A-ZÁÉÍÓÚÑ]?[a-záéíóúñ.]*)?\s\((19|20)\d{2}[a-z]?\)/g;
+  function minCitas() { return { pregrado: 5, especializacion: 6, maestria: 12, doctorado: 25, posdoctorado: 15 }[Inv.nivel().id] || 8; }
+  const SENALES = {
+    planteamiento: () => [
+      ["una pregunta de investigación (entre signos ¿ ?)", t => /¿[^?]{12,}\?/.test(t)],
+      ["objetivos con verbos que se puedan lograr (determinar, analizar, describir…)", t => /\b(determinar|analizar|describir|comprender|evaluar|establecer|identificar|interpretar|explicar|dise[ñn]ar|proponer|comparar|caracterizar|reconstruir|examinar)\b/i.test(t)],
+      ["evidencia del problema (datos, cifras o una fuente)", t => /\d+\s?%|\b\d{2,}\b|\((19|20)\d{2}\)|, (19|20)\d{2}\)/.test(t)]
+    ],
+    fundamentacion: () => [
+      [`al menos ${minCitas()} citas con autor y año`, t => (t.match(CITA) || []).length >= minCitas()],
+      ["estudios recientes (de los últimos 10 años)", t => { const y = new Date().getFullYear(); return (t.match(/(19|20)\d{2}/g) || []).some(a => +a >= y - 10 && +a <= y); }],
+      ["el vacío que tu estudio cubre", t => /vac[ií]o|brecha|no se ha|poco (se ha )?estudiad|escas[oa]s? (estudios|investigaciones)|no existen/i.test(t)]
+    ],
+    metodologia: () => [
+      ["el enfoque y el diseño", t => /enfoque|dise[ñn]o/i.test(t)],
+      ["quiénes participan (población, muestra, participantes o corpus)", t => /poblaci[oó]n|muestra|participantes|corpus|informantes/i.test(t)],
+      ["los instrumentos o técnicas", t => /instrumento|cuestionario|encuesta|entrevista|observaci[oó]n|ficha|escala|grupo focal/i.test(t)],
+      ["cómo analizarás los datos", t => /an[aá]lisis|codificaci|estad[ií]stic|categor[ií]as|triangulaci/i.test(t)],
+      ["las consideraciones éticas", t => /[eé]tic|consentimiento|asentimiento|confidencial/i.test(t)]
+    ],
+    resultados: () => [["tablas, figuras o categorías que presenten los datos", t => /tabla|figura|categor[ií]a|gr[aá]fic/i.test(t)]],
+    discusion: () => [
+      ["el contraste de tus resultados con autores (citas)", t => (t.match(CITA) || []).length >= 2],
+      ["las limitaciones del estudio", t => /limitaci/i.test(t)]
+    ]
+  };
+  function senales(id, texto) {
+    const lista = SENALES[id] ? SENALES[id]() : [];
+    const t = texto || "";
+    const cumplidas = [], faltan = [];
+    if (t.trim()) lista.forEach(([nombre, f]) => (f(t) ? cumplidas : faltan).push(nombre));
+    else lista.forEach(([nombre]) => faltan.push(nombre));
+    return { total: lista.length, cumplidas, faltan };
+  }
+
   async function avance() {
     const ps = await Doc.leerParrafos();
     const titulos = ps.filter(p => Doc.esTitulo(p.estilo) && p.texto.trim());
     const est = {};
-    ETAPAS.forEach(e => { est[e.id] = { palabras: 0, secciones: 0 }; });
+    ETAPAS.forEach(e => { est[e.id] = { palabras: 0, secciones: 0, texto: "" }; });
+    const cuenta = (t) => t.trim() ? t.trim().split(/\s+/).length : 0;
     titulos.forEach((t, k) => {
       const sig = titulos[k + 1] ? titulos[k + 1].i : ps.length;
-      const palabras = ps.filter(p => p.i > t.i && p.i < sig && !Doc.esTitulo(p.estilo)).reduce((a, p) => a + (p.texto.trim() ? p.texto.trim().split(/\s+/).length : 0), 0);
+      // Solo cuenta lo que escribió el estudiante: no las guías de Romus ni los [datos por confirmar].
+      const cuerpo = ps.filter(p => p.i > t.i && p.i < sig && !Doc.esTitulo(p.estilo) && !/^\s*(\[?Romus\s*[·:])/.test(p.texto)).map(p => p.texto.replace(/\[[^\]]{0,60}por confirmar[^\]]{0,20}\]/gi, " ")).join("\n");
       const e = ETAPAS.find(x => x.re.test(t.texto.trim()));
-      if (e) { est[e.id].palabras += palabras; est[e.id].secciones++; }
+      if (e) { est[e.id].palabras += cuenta(cuerpo); est[e.id].secciones++; est[e.id].texto += "\n" + cuerpo; }
     });
     const p = proyecto();
     const totalPal = ps.reduce((a, x) => a + (x.texto.trim() ? x.texto.trim().split(/\s+/).length : 0), 0);
     if (totalPal > 30 && !est.tema.secciones) est.tema.palabras = totalPal; // hay contenido aunque no tenga título
-    const umbral = { tema: 15, planteamiento: 250, fundamentacion: 500, metodologia: 300, campo: 150, resultados: 250, discusion: 200, sustentacion: 1 };
+    // Palabras mínimas por etapa, escaladas por nivel: un marco teórico doctoral no se cumple con 500 palabras.
+    const escala = { pregrado: 1, especializacion: 1, maestria: 1.6, doctorado: 2.5, posdoctorado: 1.5 }[Inv.nivel().id] || 1;
+    const umbralBase = { tema: 15, planteamiento: 250, fundamentacion: 500, metodologia: 300, campo: 150, resultados: 250, discusion: 200, sustentacion: 1 };
     const filas = ETAPAS.map(e => {
       const pal = est[e.id].palabras;
       const manual = !!p.hechos[e.id];
-      const frac = manual ? 1 : Math.min(1, pal / umbral[e.id]);
-      return Object.assign({}, e, { palabras: pal, frac, hecha: frac >= 1 });
+      const umbral = e.id === "tema" || e.id === "sustentacion" ? umbralBase[e.id] : Math.round(umbralBase[e.id] * escala);
+      const sen = senales(e.id, est[e.id].texto);
+      // El contenido pesa por extensión y por señales de calidad (pregunta, citas, muestra, análisis…), revisadas sin IA.
+      const calidad = sen.total ? 0.4 + 0.6 * sen.cumplidas.length / sen.total : 1;
+      const frac = manual ? 1 : Math.min(1, pal / umbral) * calidad;
+      return Object.assign({}, e, { palabras: pal, umbral, frac, hecha: frac >= 0.999, faltan: manual ? [] : sen.faltan, cumplidas: sen.cumplidas });
     });
     const total = filas.reduce((a, f) => a + f.peso, 0);
     const porc = Math.round(filas.reduce((a, f) => a + f.frac * f.peso, 0) / total * 100);
@@ -203,9 +255,11 @@ window.Asesor = (function () {
     const p = proyecto();
     const c = el("div", "inv-cuerpo asesor");
     const pun = el("div", "inv-puntaje"); pun.append(el("b", "", a.porc + "%"), el("span", "", `de avance · ${Inv.nivel().nombre} · ${a.totalPal.toLocaleString("es-CO")} palabras`)); c.appendChild(pun);
-    c.appendChild(etiqueta("documento", "calculado con tus títulos"));
+    c.appendChild(etiqueta("documento", "calculado sin IA"));
     const sig = el("div", "guia-sencillo");
     sig.append(el("b", "", "Lo que sigue: " + a.actual.nombre), el("span", "", a.actual.consejo));
+    if (a.actual.palabras > 0 && a.actual.faltan && a.actual.faltan.length) sig.appendChild(el("small", "", "Aún no encuentro en tu texto: " + a.actual.faltan.join("; ") + "."));
+    else if (a.actual.umbral > 1 && a.actual.palabras < a.actual.umbral) sig.appendChild(el("small", "", `Llevas ${a.actual.palabras} de unas ${a.actual.umbral} palabras para esta etapa en ${Inv.nivel().nombre.toLowerCase()}.`));
     c.appendChild(sig);
     if (window.Herramientas) {
       const hs = Herramientas.paraEtapa(a.actual.id);
@@ -288,10 +342,13 @@ window.Asesor = (function () {
           evidencia: { type: "string", description: "Fragmento LITERAL del documento relacionado (máx. 20 palabras) o vacío" } }, required: ["titulo", "porque", "como"] }, description: "Exactamente 3, de la más importante a la menos" },
         preguntas: { type: "array", items: { type: "string" }, description: "3 preguntas socráticas que obliguen al estudiante a pensar su propio trabajo" },
         tareas: { type: "array", items: { type: "object", properties: { tarea: { type: "string" }, plazo_dias: { type: "integer" } }, required: ["tarea"] }, description: "3 a 5 tareas concretas para la próxima sesión" },
-        logro: { type: "string", description: "Algo que hizo bien (reconocimiento sincero, sin exagerar)" }
+        logro: { type: "string", description: "Algo que hizo bien (reconocimiento sincero, sin exagerar)" },
+        decisiones: { type: "array", items: { type: "string" }, description: "Decisiones de diseño que el estudiante YA tomó y que se leen en el documento (enfoque, diseño, muestra, instrumento, teoría…), cada una en una frase con su porqué; solo las nuevas respecto a las registradas; máximo 3" }
       }, required: ["diagnostico", "prioridades", "preguntas", "tareas"] },
       `Actúa como un asesor de investigación experimentado, exigente y cercano. Nivel: ${Inv.nivel().nombre}. Enfoque: ${Inv.enfoque().nombre}.
 Etapa actual estimada: ${a.actual.nombre} (avance ${a.porc} %). ${prox ? `Fecha límite de esta etapa: ${prox.fecha} (${diasA(prox.fecha)} días).` : ""}
+${(p.decisiones || []).length ? `Decisiones del proyecto ya registradas (respétalas o cuestiónalas con argumentos): ${p.decisiones.map(x => x.texto).join("; ")}.` : ""}
+${(p.sesiones || []).length > 1 ? `Diagnósticos de sesiones anteriores: ${p.sesiones.slice(-4, -1).map(x => x.fecha.slice(0, 10) + ": " + x.diagnostico).join(" | ")}` : ""}
 ${ult ? `Última sesión (${ult.fecha.slice(0, 10)}): tareas asignadas → ${ult.tareas.map(t => `${t.tarea} [${t.hecho ? "hecha" : "pendiente"}]`).join("; ")}. Palabras entonces: ${ult.palabras}; ahora: ${a.totalPal}.` : "Es la primera sesión."}
 ${tutor ? "MODO TUTOR: no redactes apartados por el estudiante; guía con indicaciones, preguntas y ejemplos breves." : "Puedes sugerir redacciones breves cuando ayuden."}
 
@@ -299,6 +356,8 @@ DOCUMENTO:
 ${doc.texto}`);
     const s = { fecha: new Date().toISOString(), palabras: a.totalPal, etapa: a.actual.id, diagnostico: d.diagnostico, prioridades: d.prioridades || [], preguntas: d.preguntas || [], tareas: (d.tareas || []).map(t => ({ tarea: t.tarea, plazo_dias: t.plazo_dias || 0, hecho: false })) };
     p.sesiones = (p.sesiones || []).concat([s]).slice(-30);
+    const previas = new Set((p.decisiones || []).map(x => norm(x.texto)));
+    p.decisiones = (p.decisiones || []).concat((d.decisiones || []).filter(x => x && !previas.has(norm(x))).map(x => ({ fecha: s.fecha, texto: String(x).slice(0, 240) }))).slice(-25);
     guardar(p);
     registrar("Sesión de asesoría", a.actual.nombre, "modelo");
 
@@ -333,6 +392,11 @@ ${doc.texto}`);
     const p = proyecto();
     const c = el("div", "inv-cuerpo asesor");
     if (!(p.sesiones || []).length) c.appendChild(el("p", "inv-nota", "Aún no hay sesiones. Pide una: «Ok Romus, sesión de asesoría»."));
+    if ((p.decisiones || []).length) {
+      c.appendChild(el("div", "inv-sub", "Decisiones del proyecto"));
+      const ul = el("ul", "guia-puntos"); p.decisiones.forEach(x => ul.appendChild(el("li", "", x.texto))); c.appendChild(ul);
+      c.appendChild(el("div", "inv-sub", "Sesiones"));
+    }
     (p.sesiones || []).slice().reverse().forEach(s => {
       const d = el("details", "guia-mas");
       d.appendChild(el("summary", "", `${fmt(s.fecha.slice(0, 10))} · ${(ETAPAS.find(e => e.id === s.etapa) || {}).nombre || ""} · ${s.palabras} palabras`));
@@ -369,7 +433,22 @@ ${doc.texto}`);
     ["Declarar", "Declaración de uso de IA"]
   ];
 
+  let coautorParaCrear = 0; // momento en que el estudiante eligió Coautor para «Crear mi proyecto» (vence en 3 h)
+  /** En modo Tutor, «Crear mi proyecto» pregunta antes de redactar: es la única función que escribe el anteproyecto completo. */
+  function puertaTutor(temaInicial) {
+    const { tarjeta, el, registrar } = H();
+    const c = el("div", "inv-cuerpo asesor");
+    c.appendChild(el("p", "guia-resumen", "Estás en modo Tutor: Romus te guía y te pregunta, pero no escribe tu trabajo. «Crear mi proyecto» redacta un anteproyecto completo, así que elige cómo quieres seguir."));
+    const op = (ico, t, d, fn) => { const b = el("button", "asesor-op"); b.append(el("i", "", ico)); const tx = el("span", ""); tx.append(el("b", "", t), el("small", "", d)); b.appendChild(tx); b.onclick = fn; c.appendChild(b); };
+    op("🧭", "Construirlo conmigo, paso a paso (Tutor)", "Inserto la estructura de tu nivel con una guía en cada apartado y te acompaño etapa por etapa. Lo escribes tú.", () => H().ejecutar(async () => { await Inv.insertarEstructura(); await miProyecto(); }));
+    op("✍️", "Redactar el borrador completo (Coautor, solo esta vez)", "Romus redacta el anteproyecto como borrador. Queda registrado en tu declaración de uso de IA.", () => { coautorParaCrear = Date.now(); registrar("Crear mi proyecto en modo Coautor", "El estudiante pidió un borrador completo estando en modo Tutor", "modelo"); nuevoProyecto(temaInicial); });
+    c.appendChild(el("p", "inv-nota", "Puedes cambiar el modo cuando quieras en Ajustes → Asesor de investigación."));
+    tarjeta("Crear mi proyecto", c);
+    H().ui.hablar("Estás en modo Tutor. ¿Lo construimos juntos paso a paso, o prefieres que redacte un borrador completo esta vez?");
+  }
+
   function nuevoProyecto(temaInicial) {
+    if (Inv.modoTutor && Inv.modoTutor() && !creandoComoCoautor()) { puertaTutor(temaInicial); return; }
     const { tarjeta, el } = H();
     const c = el("div", "inv-cuerpo asesor pro");
     const cab = el("div", "pro-cab"); cab.append(el("span", "pro-sello", "★ PRO"), el("span", "", "Método Kuetz · 7 fases"));
@@ -584,7 +663,7 @@ Redacta con calidad académica en español. No inventes cifras, autores ni citas
     acc.append(b1, b3, b2); c.appendChild(acc);
     tarjeta("¡Proyecto creado!", c);
     ui.hablar("Listo. Tu proyecto está en el documento. Léelo, ajústalo con tu voz y completa los datos por confirmar.");
-    borrador = null;
+    borrador = null; coautorParaCrear = 0;
   }
 
   /* ---------- Fidelidad de las citas del proyecto Pro ---------- */
@@ -669,5 +748,8 @@ ${lote.map((x, k) => `${k + 1}. AFIRMACIÓN: ${x.frase}\n   RESUMEN DE LA FUENTE
     return null;
   }
 
-  return { proyecto, guardarProyecto: guardar, pintarResumen, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
+  /** true mientras se redacta un proyecto que el estudiante pidió en Coautor estando en Tutor. */
+  function creandoComoCoautor() { return coautorParaCrear > 0 && Date.now() - coautorParaCrear < 3 * 3600 * 1000; }
+
+  return { creandoComoCoautor, proyecto, guardarProyecto: guardar, pintarResumen, miProyecto, sesion, bitacora, nuevoProyecto, comando, esPro, codigoValido, avance, ETAPAS, ruta, rutaTesis, etapa };
 })();

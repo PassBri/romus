@@ -67,6 +67,8 @@ window.Doc = (function () {
     const utiles = parrafos.filter(p => p.texto.trim());
     const completo = utiles.map(linea).join("\n");
     if (completo.length <= LIMITE_CONTEXTO) return completo || "(El documento está vacío.)";
+    // Sin selección: lectura por capítulos (todo el documento representado), no solo el comienzo.
+    if (!seleccion) return contextoPorSecciones(parrafos, null);
 
     const centro = seleccion ? seleccion.ini : 0;
     const orden = utiles.slice().sort((a, b) => Math.abs(a.i - centro) - Math.abs(b.i - centro));
@@ -83,6 +85,71 @@ window.Doc = (function () {
     return `(Documento largo: se muestran completos los párrafos ${a} a ${b} de ${parrafos.length}.)\n` +
       (titulos.length ? "Títulos del resto del documento:\n" + titulos.map(linea).join("\n") + "\n\n" : "") +
       visibles.map(linea).join("\n");
+  }
+
+  /* ---------- Documentos largos: lectura por capítulos ----------
+     Cuando la tesis no cabe completa, en vez de cortar desde el inicio se reparte el espacio entre todas
+     las secciones: cada capítulo llega con su comienzo y su cierre, y los apartados que la herramienta
+     necesita (prioridad) llegan completos. La cobertura queda en Doc.ultimaCobertura para avisar al usuario. */
+  let ultimaCobertura = null;
+  function partirSecciones(utiles) {
+    const secs = [];
+    let actual = { titulo: "(Inicio del documento)", i: -1, parrafos: [] };
+    utiles.forEach(p => {
+      if (esTitulo(p.estilo) && !/^t[ií]tulo$|^title$/i.test(p.estilo)) { if (actual.parrafos.length || actual.i >= 0) secs.push(actual); actual = { titulo: p.texto.trim(), i: p.i, encabezado: p, parrafos: [] }; }
+      else actual.parrafos.push(p);
+    });
+    secs.push(actual);
+    return secs.filter(s => s.encabezado || s.parrafos.length);
+  }
+  function contextoPorSecciones(parrafos, prioridad) {
+    const linea = (p) => `[${p.i}]${esTitulo(p.estilo) ? " (" + p.estilo + ")" : ""} ${p.texto}`;
+    const utiles = parrafos.filter(p => p.texto.trim());
+    const completo = utiles.map(linea).join("\n");
+    if (completo.length <= LIMITE_CONTEXTO) {
+      ultimaCobertura = { completo: true, total: utiles.length, leidos: utiles.length, resumidas: [] };
+      return completo || "(El documento está vacío.)";
+    }
+    const secs = partirSecciones(utiles);
+    const pri = (prioridad || []).filter(Boolean);
+    const esPri = (s) => pri.some(re => re.test(s.titulo));
+    const tam = (ps) => ps.reduce((a, p) => a + linea(p).length + 1, 0);
+    const presupuesto = LIMITE_CONTEXTO * 0.9;
+    // 1) Los apartados prioritarios, completos (hasta el 65 % del espacio).
+    let usado = 0;
+    secs.forEach(s => { s.elegidos = new Set(); s.completa = false; });
+    secs.filter(esPri).forEach(s => {
+      const t = tam(s.parrafos);
+      if (usado + t <= presupuesto * 0.65) { s.parrafos.forEach(p => s.elegidos.add(p.i)); s.completa = true; usado += t; }
+    });
+    // 2) El resto se reparte por igual: comienzo y cierre de cada sección.
+    const resto = secs.filter(s => !s.completa);
+    const cuota = resto.length ? Math.max(400, (presupuesto - usado - tam(secs.filter(s => s.encabezado).map(s => s.encabezado))) / resto.length) : 0;
+    resto.forEach(s => {
+      if (tam(s.parrafos) <= cuota) { s.parrafos.forEach(p => s.elegidos.add(p.i)); s.completa = true; return; }
+      let t = 0, a = 0, b = s.parrafos.length - 1, turno = 0;
+      while (a <= b) {
+        const p = turno % 3 === 2 ? s.parrafos[b] : s.parrafos[a];
+        const l = linea(p).length + 1;
+        if (t + l > cuota) break;
+        s.elegidos.add(p.i); t += l;
+        if (turno % 3 === 2) b--; else a++;
+        turno++;
+      }
+    });
+    let leidos = 0;
+    const partes = secs.map(s => {
+      const ps = s.parrafos.filter(p => s.elegidos.has(p.i));
+      leidos += ps.length + (s.encabezado ? 1 : 0);
+      const omitidos = s.parrafos.length - ps.length;
+      const cuerpo = [];
+      let previo = null;
+      ps.forEach(p => { if (previo !== null && p.i !== previo + 1 && s.parrafos.some(q => q.i > previo && q.i < p.i)) cuerpo.push("(… párrafos omitidos …)"); cuerpo.push(linea(p)); previo = p.i; });
+      return (s.encabezado ? linea(s.encabezado) + "\n" : "") + cuerpo.join("\n") + (omitidos ? `\n(Sección leída en parte: se omitieron ${omitidos} de ${s.parrafos.length} párrafos.)` : "");
+    });
+    const resumidas = secs.filter(s => !s.completa && s.encabezado).map(s => s.titulo);
+    ultimaCobertura = { completo: false, total: utiles.length, leidos, resumidas, cuando: Date.now() };
+    return `(Documento largo: se leyeron completos ${secs.length - resumidas.length} de ${secs.length} apartados; de los demás, el comienzo y el cierre. No afirmes nada sobre lo omitido: si lo necesitas, dilo.)\n` + partes.join("\n");
   }
 
   async function seleccionarParrafo(i) {
@@ -398,7 +465,8 @@ window.Doc = (function () {
   }
 
   return {
-    soporta, leerParrafos, leerSeleccion, construirContexto, seleccionarParrafo,
+    soporta, leerParrafos, leerSeleccion, construirContexto, contextoPorSecciones, seleccionarParrafo,
+    get ultimaCobertura() { return ultimaCobertura; },
     estadoControlCambios, fijarControlCambios, resolverCambios, contarCambios,
     seleccionarFrase, insertarDictado, textoAntesDelCursor, borrarUltimo,
     aplicarCorrecciones, buscarYReemplazar, reescribirParrafos, insertarTexto,

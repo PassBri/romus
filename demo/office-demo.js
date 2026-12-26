@@ -210,7 +210,7 @@
       // ?api=1.3 simula Word 2019/2021 (API de Word 1.3, sin motor compartido)
       requirements: { isSetSupported: (n, v) => !API_SIM ? true : n === "WordApi" ? parseFloat(v) <= API_SIM : n !== "SharedRuntime" },
       diagnostics: { version: API_SIM ? "16.0.10827 (simulado: Word 2019)" : "16.0.18227 (simulado: Microsoft 365)", platform: "PC" },
-      document: { url: "documento-demo", addHandlerAsync(t, fn) { window.__alCambiarSeleccion = fn; }, settings: { get() { return null; }, set() {}, saveAsync(cb) { cb && cb({ status: "succeeded" }); } } },
+      document: { url: "documento-demo", addHandlerAsync(t, fn) { window.__alCambiarSeleccion = fn; }, settings: (() => { let a = {}; try { a = JSON.parse(localStorage.getItem("romus.demo.settings") || "{}"); } catch (e) { a = {}; } return { get(k) { return k in a ? a[k] : null; }, set(k, v) { a[k] = JSON.parse(JSON.stringify(v)); }, remove(k) { delete a[k]; }, saveAsync(cb) { try { localStorage.setItem("romus.demo.settings", JSON.stringify(a)); } catch (e) { /* lleno */ } cb && cb({ status: "succeeded" }); } }; })() },
       ui: {
         displayDialogAsync(url, opts, cb) {
           const u = url + (url.includes("?") ? "&" : "?") + "demo=1";
